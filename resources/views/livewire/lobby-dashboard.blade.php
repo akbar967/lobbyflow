@@ -1,6 +1,7 @@
-<div class="max-w-7xl mx-auto p-6">
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-indigo-50/30 to-slate-100/70">
+<div class="max-w-7xl mx-auto p-4 sm:p-6">
     <!-- Header -->
-    <header class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
+    <header class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/90 backdrop-blur-md border {{ Auth::user()?->isAdmin() ? 'border-purple-200/80 shadow-purple-100/40' : 'border-slate-200/80 shadow-slate-200/50' }} rounded-2xl px-5 py-4 shadow-sm">
         <div class="flex items-center gap-3">
             <img src="{{ asset('logo.svg') }}" alt="LobbyFlow Logo" class="w-10 h-10 rounded-xl shadow-sm">
             <div>
@@ -1830,4 +1831,5 @@
             }, 2500);
         }
     </script>
+</div>
 </div>
