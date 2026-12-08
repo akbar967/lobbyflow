@@ -9,14 +9,13 @@ use App\Models\Visitor;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
-// Autentikasi (Livewire Login & Quick Access)
+// Autentikasi (Livewire Login & Google / Gmail OAuth)
 Route::get('/login', Login::class)->name('login');
 Route::post('/login', [Login::class, 'handleLoginPost'])
     ->middleware('throttle:10,1')
     ->name('login.post');
-if (app()->environment('local', 'testing')) {
-    Route::match(['get', 'post'], '/login/quick/{role}', [Login::class, 'handleQuickLogin'])->name('login.quick');
-}
+Route::get('/auth/google', [Login::class, 'redirectToGoogle'])->name('auth.google');
+Route::get('/auth/google/callback', [Login::class, 'handleGoogleCallback'])->name('auth.google.callback');
 Route::post('/logout', [Login::class, 'handleLogout'])->name('logout');
 
 // Halaman Resepsionis & Operasional Tamu (Livewire Full-Page)

@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -18,6 +20,12 @@ class Login extends Component
     public string $password = '';
 
     public bool $remember = false;
+
+    public bool $showGmailModal = false;
+
+    public string $gmailAddress = '';
+
+    public string $gmailName = '';
 
     public function mount(): void
     {
@@ -58,30 +66,142 @@ class Login extends Component
         $this->addError('email', 'Email atau password yang Anda masukkan salah.');
     }
 
-    public function quickLogin(string $role)
+    public function openGmailModal(): void
     {
-        abort_unless(app()->environment('local', 'testing'), 403, 'Quick login hanya tersedia di environment pengembangan.');
+        $this->resetErrorBag(['gmailAddress', 'gmailName']);
+        $this->showGmailModal = true;
+    }
 
-        $targetEmail = $role === 'admin' ? 'admin@lobbyflow.com' : 'resepsionis@lobbyflow.com';
-        $user = User::where('email', $targetEmail)->first();
+    public function closeGmailModal(): void
+    {
+        $this->showGmailModal = false;
+        $this->reset(['gmailAddress', 'gmailName']);
+        $this->resetErrorBag(['gmailAddress', 'gmailName']);
+    }
 
-        // Jika database belum di-seed, buat akun default secara instan agar tidak melempar ModelNotFoundException
-        if (! $user) {
-            $user = User::create([
-                'name' => $role === 'admin' ? 'Administrator Lobi' : 'Resepsionis Utama',
-                'email' => $targetEmail,
-                'password' => bcrypt('password'),
-                'role' => $role === 'admin' ? 'admin' : 'receptionist',
-            ]);
-        }
+    public function loginWithGmail()
+    {
+        $this->validate([
+            'gmailAddress' => ['required', 'email', 'ends_with:@gmail.com'],
+            'gmailName' => ['nullable', 'string', 'max:100'],
+        ], [
+            'gmailAddress.required' => 'Alamat Gmail wajib diisi.',
+            'gmailAddress.email' => 'Format alamat Gmail tidak valid.',
+            'gmailAddress.ends_with' => 'Gunakan alamat email Google yang berakhiran @gmail.com.',
+        ]);
 
-        Auth::login($user);
+        $normalizedEmail = strtolower(trim($this->gmailAddress));
+        $displayName = trim($this->gmailName) !== ''
+            ? trim($this->gmailName)
+            : Str::headline(Str::before($normalizedEmail, '@'));
+
+        $user = User::firstOrCreate(
+            ['email' => $normalizedEmail],
+            [
+                'name' => $displayName,
+                'password' => bcrypt(Str::random(32)),
+                'role' => 'receptionist',
+            ]
+        );
+
+        Auth::login($user, true);
         session()->regenerate();
 
         $roleLabel = $user->isAdmin() ? 'Administrator' : 'Resepsionis';
-        session()->flash('success', "Berhasil masuk sebagai {$roleLabel} ({$user->name}).");
+        session()->flash('success', "Berhasil masuk dengan Google ({$user->email}) sebagai {$roleLabel}.");
 
         return $this->redirect(route('visitors.index'));
+    }
+
+    /**
+     * Redirect ke Google OAuth 2.0 (jika GOOGLE_CLIENT_ID & SECRET terkonfigurasi di .env)
+     */
+    public static function redirectToGoogle()
+    {
+        $clientId = config('services.google.client_id');
+        $clientSecret = config('services.google.client_secret');
+
+        if (! $clientId || ! $clientSecret) {
+            return redirect()->route('login')
+                ->with('error', 'Google OAuth belum dikonfigurasi di .env (GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET). Silakan gunakan form masuk Gmail.');
+        }
+
+        $state = Str::random(40);
+        session()->put('google_oauth_state', $state);
+
+        $redirectUri = url(config('services.google.redirect', '/auth/google/callback'));
+
+        $query = http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => $redirectUri,
+            'response_type' => 'code',
+            'scope' => 'openid email profile',
+            'state' => $state,
+            'prompt' => 'select_account',
+        ]);
+
+        return redirect()->away('https://accounts.google.com/o/oauth2/v2/auth?'.$query);
+    }
+
+    /**
+     * Callback Google OAuth 2.0
+     */
+    public static function handleGoogleCallback(Request $request)
+    {
+        $expectedState = session()->pull('google_oauth_state');
+        if (! $expectedState || $request->query('state') !== $expectedState) {
+            return redirect()->route('login')
+                ->with('error', 'Sesi autentikasi Google tidak valid. Silakan coba masuk kembali.');
+        }
+
+        $code = $request->query('code');
+        if (! $code) {
+            return redirect()->route('login')
+                ->with('error', 'Proses masuk dengan Google dibatalkan.');
+        }
+
+        $redirectUri = url(config('services.google.redirect', '/auth/google/callback'));
+
+        $tokenResponse = Http::asForm()->post('https://oauth2.googleapis.com/token', [
+            'client_id' => config('services.google.client_id'),
+            'client_secret' => config('services.google.client_secret'),
+            'redirect_uri' => $redirectUri,
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+        ]);
+
+        if (! $tokenResponse->successful() || ! $tokenResponse->json('access_token')) {
+            return redirect()->route('login')
+                ->with('error', 'Gagal memverifikasi token Google. Silakan coba lagi.');
+        }
+
+        $userInfo = Http::withToken($tokenResponse->json('access_token'))
+            ->get('https://www.googleapis.com/oauth2/v3/userinfo');
+
+        if (! $userInfo->successful() || ! $userInfo->json('email')) {
+            return redirect()->route('login')
+                ->with('error', 'Gagal mengambil profil akun Google Anda.');
+        }
+
+        $email = strtolower((string) $userInfo->json('email'));
+        $name = (string) ($userInfo->json('name') ?: Str::headline(Str::before($email, '@')));
+
+        $user = User::firstOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'password' => bcrypt(Str::random(32)),
+                'role' => 'receptionist',
+            ]
+        );
+
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        $roleLabel = $user->isAdmin() ? 'Administrator' : 'Resepsionis';
+
+        return redirect()->route('visitors.index')
+            ->with('success', "Berhasil masuk dengan Google ({$user->email}) sebagai {$roleLabel}.");
     }
 
     /**
@@ -108,32 +228,6 @@ class Login extends Component
         return back()->withErrors([
             'email' => 'Email atau password yang Anda masukkan salah.',
         ])->onlyInput('email');
-    }
-
-    /**
-     * HTTP GET Quick Login Route Handler (menggantikan AuthController::quickLogin)
-     */
-    public static function handleQuickLogin(string $role)
-    {
-        $email = $role === 'admin' ? 'admin@lobbyflow.com' : 'resepsionis@lobbyflow.com';
-        $user = User::where('email', $email)->first();
-
-        if (! $user) {
-            $user = User::create([
-                'name' => $role === 'admin' ? 'Administrator Lobi' : 'Resepsionis Utama',
-                'email' => $email,
-                'password' => bcrypt('password'),
-                'role' => $role === 'admin' ? 'admin' : 'receptionist',
-            ]);
-        }
-
-        Auth::login($user);
-        request()->session()->regenerate();
-
-        $roleLabel = $user->isAdmin() ? 'Administrator' : 'Resepsionis';
-
-        return redirect()->route('visitors.index')
-            ->with('success', "Berhasil masuk sebagai {$roleLabel} ({$user->name}).");
     }
 
     /**

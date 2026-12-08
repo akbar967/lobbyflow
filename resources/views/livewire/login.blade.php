@@ -191,39 +191,37 @@
                     </button>
                 </form>
 
-                @if(app()->environment('local', 'testing'))
-                    <!-- Divider -->
-                    <div class="relative my-6">
-                        <div class="absolute inset-0 flex items-center">
-                            <div class="w-full border-t border-slate-200"></div>
-                        </div>
-                        <div class="relative flex justify-center text-[10px] uppercase">
-                            <span class="bg-white px-3 text-slate-400 font-bold tracking-widest">Akses Cepat Pengujian (2 User)</span>
-                        </div>
+                <!-- Divider -->
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-slate-200"></div>
                     </div>
-
-                    <!-- Quick Login Role Cards -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <a href="{{ route('login.quick', 'admin') }}" wire:click.prevent="quickLogin('admin')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50 via-indigo-50/70 to-white hover:border-purple-400 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
-                            <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
-                                👑
-                            </div>
-                            <div class="text-left min-w-0">
-                                <span class="block text-xs font-extrabold text-purple-950 truncate">Masuk sbg Admin</span>
-                                <span class="block text-[10px] text-purple-600 font-semibold mt-0.5 truncate">Akses Laporan &amp; AI</span>
-                            </div>
-                        </a>
-
-                        <a href="{{ route('login.quick', 'receptionist') }}" wire:click.prevent="quickLogin('receptionist')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-blue-50/40 to-white hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
-                            <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
-                                🛎️
-                            </div>
-                            <div class="text-left min-w-0">
-                                <span class="block text-xs font-extrabold text-slate-900 truncate">Masuk sbg Resepsionis</span>
-                                <span class="block text-[10px] text-slate-500 font-semibold mt-0.5 truncate">Operasional Tamu</span>
-                            </div>
-                        </a>
+                    <div class="relative flex justify-center text-[10px] uppercase">
+                        <span class="bg-white px-3 text-slate-400 font-bold tracking-widest">Atau Masuk Dengan Akun Google</span>
                     </div>
+                </div>
+
+                <!-- Tombol Masuk dengan Google (Gmail) -->
+                @if(config('services.google.client_id') && config('services.google.client_secret'))
+                    <a href="{{ route('auth.google') }}" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-bold text-sm shadow-sm hover:shadow transition-all">
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#EA4335" d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.19 15.53 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4.39 3.41C6.71 6.91 9.14 5.04 12 5.04z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.88 3.01c2.26-2.09 3.54-5.17 3.54-8.83z"/>
+                            <path fill="#FBBC05" d="M5.67 14.02A7.01 7.01 0 0 1 5.3 12c0-.7.13-1.38.37-2.02L1.28 6.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.39-3.37z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-2.86 0-5.29-1.87-6.33-4.46l-4.39 3.37C3.25 21.31 7.31 24 12 24z"/>
+                        </svg>
+                        <span>Masuk dengan Google (Gmail)</span>
+                    </a>
+                @else
+                    <button type="button" wire:click="openGmailModal" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-bold text-sm shadow-sm hover:shadow transition-all">
+                        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#EA4335" d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.19 15.53 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4.39 3.41C6.71 6.91 9.14 5.04 12 5.04z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.88 3.01c2.26-2.09 3.54-5.17 3.54-8.83z"/>
+                            <path fill="#FBBC05" d="M5.67 14.02A7.01 7.01 0 0 1 5.3 12c0-.7.13-1.38.37-2.02L1.28 6.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.39-3.37z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-2.86 0-5.29-1.87-6.33-4.46l-4.39 3.37C3.25 21.31 7.31 24 12 24z"/>
+                        </svg>
+                        <span>Masuk dengan Google (Gmail)</span>
+                    </button>
                 @endif
             </div>
 
@@ -233,6 +231,59 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Masuk dengan Akun Gmail -->
+    @if($showGmailModal)
+        <div role="dialog" aria-modal="true" aria-label="Masuk dengan Google Gmail" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-7 border border-slate-200">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path fill="#EA4335" d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.19 15.53 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4.39 3.41C6.71 6.91 9.14 5.04 12 5.04z"/>
+                                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.88 3.01c2.26-2.09 3.54-5.17 3.54-8.83z"/>
+                                <path fill="#FBBC05" d="M5.67 14.02A7.01 7.01 0 0 1 5.3 12c0-.7.13-1.38.37-2.02L1.28 6.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4.39-3.37z"/>
+                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-2.86 0-5.29-1.87-6.33-4.46l-4.39 3.37C3.25 21.31 7.31 24 12 24z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Masuk dengan Gmail</h3>
+                            <p class="text-xs text-slate-500">Gunakan akun Google (@gmail.com) Anda</p>
+                        </div>
+                    </div>
+                    <button type="button" wire:click="closeGmailModal" aria-label="Tutup Modal Gmail" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-1">✕</button>
+                </div>
+
+                <form wire:submit.prevent="loginWithGmail" class="space-y-4">
+                    <div>
+                        <label for="gmail-address-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Alamat Gmail</label>
+                        <input type="email" id="gmail-address-input" wire:model="gmailAddress" required autofocus placeholder="namaanda@gmail.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        @error('gmailAddress')
+                            <p class="text-xs text-rose-600 font-medium mt-1.5">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="gmail-name-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama Tampilan (Opsional)</label>
+                        <input type="text" id="gmail-name-input" wire:model="gmailName" placeholder="Contoh: Akbar Pratama" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        @error('gmailName')
+                            <p class="text-xs text-rose-600 font-medium mt-1.5">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" wire:click="closeGmailModal" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition">
+                            Batal
+                        </button>
+                        <button type="submit" wire:loading.attr="disabled" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                            <span wire:loading.remove wire:target="loginWithGmail">Lanjutkan dengan Gmail</span>
+                            <span wire:loading wire:target="loginWithGmail">Memproses...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
     <script>
         function toggleLoginPassword() {
