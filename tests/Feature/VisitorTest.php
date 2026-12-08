@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Visitor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -213,4 +214,34 @@ test('validates required fields when storing a visitor', function () {
     $response = $this->post(route('visitors.store'), []);
 
     $response->assertSessionHasErrors(['name', 'instansi', 'employee_id', 'purpose']);
+});
+
+test('serves visitor id card image only to authenticated users from private local storage', function () {
+    Storage::fake('local');
+
+    $employee = Employee::create([
+        'name' => 'Host KTP',
+        'department' => 'Security',
+        'email' => 'sec@company.com',
+    ]);
+
+    $path = 'ktp_cards/sample_private.jpg';
+    Storage::disk('local')->put($path, 'fake-jpeg-data');
+
+    $visitor = Visitor::create([
+        'name' => 'Tamu KTP Privat',
+        'instansi' => 'PT Privat',
+        'employee_id' => $employee->id,
+        'purpose' => 'Audit',
+        'status' => 'INSIDE',
+        'id_card_image' => $path,
+    ]);
+
+    $response = $this->get(route('visitors.id-card', $visitor->id));
+    $response->assertStatus(200);
+
+    // Unauthenticated access must redirect to login
+    auth()->logout();
+    $guestResponse = $this->get(route('visitors.id-card', $visitor->id));
+    $guestResponse->assertRedirect('/login');
 });

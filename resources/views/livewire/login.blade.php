@@ -121,14 +121,14 @@
                 <form wire:submit.prevent="login" action="{{ route('login.post') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Pengguna</label>
+                        <label for="login-email-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Email Pengguna</label>
                         <div class="relative">
                             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                                 </svg>
                             </span>
-                            <input type="email" wire:model="email" name="email" value="{{ old('email') }}" required autofocus placeholder="admin@lobbyflow.com" class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/80 focus:border-indigo-500 transition @error('email') border-rose-500 ring-1 ring-rose-500 @enderror">
+                            <input type="email" id="login-email-input" wire:model="email" name="email" value="{{ old('email') }}" required autofocus placeholder="admin@lobbyflow.com" class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/80 focus:border-indigo-500 transition @error('email') border-rose-500 ring-1 ring-rose-500 @enderror">
                         </div>
                         @error('email')
                             <p class="text-xs text-rose-600 font-medium mt-1.5 flex items-center gap-1">
@@ -138,7 +138,7 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
+                        <label for="login-password-input" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Password</label>
                         <div class="relative">
                             <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

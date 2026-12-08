@@ -8,8 +8,8 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Local Vite Asset Bundle (Tailwind CSS v4) -->
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @media print {
             body {

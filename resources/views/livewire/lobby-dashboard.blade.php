@@ -118,7 +118,7 @@
                 </div>
             @endif
         </div>
-        @if(!$isEditingAnnouncement)
+        @if(!$isEditingAnnouncement && Auth::user()?->isAdmin())
             <button type="button" wire:click="editAnnouncement" class="text-[11px] text-amber-700 hover:text-amber-900 font-semibold hover:underline flex-shrink-0 flex items-center gap-1 ml-2" title="Ubah Pengumuman Lobi">
                 ✏️ Ubah Teks
             </button>
@@ -1284,7 +1284,7 @@
 
     <!-- Modal Roster Evakuasi Darurat K3 (HSE Muster Roll) -->
     @if($showEvacuationModal)
-        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div id="evacuation-print-modal" role="dialog" aria-modal="true" aria-label="Daftar Evakuasi Darurat K3" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border-2 border-rose-600">
                 <!-- Header Evakuasi -->
                 <div class="bg-gradient-to-r from-rose-700 via-red-600 to-rose-700 text-white p-5 flex justify-between items-center">
@@ -1297,7 +1297,7 @@
                             <p class="text-xs text-rose-100">Daftar seluruh tamu yang terkonfirmasi berada di dalam gedung saat ini</p>
                         </div>
                     </div>
-                    <button type="button" wire:click="closeEvacuationModal" class="text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
+                    <button type="button" wire:click="closeEvacuationModal" aria-label="Tutup Roster Evakuasi" class="no-print text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
                 </div>
 
                 <!-- Info Banner K3 & Headcount -->
@@ -1308,8 +1308,8 @@
                             {{ count($evacuationVisitors) }} Orang
                         </span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition shadow-sm">
+                    <div class="no-print flex items-center gap-2">
+                        <button type="button" onclick="printEvacuationRoster()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold transition shadow-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                             </svg>
@@ -1989,6 +1989,22 @@
                 qrMediaStream = null;
             }
         }
+
+        // 🚨 Print Khusus Roster Evakuasi K3 (PBUG-04)
+        function printEvacuationRoster() {
+            document.body.classList.add('printing-evacuation');
+            window.print();
+            setTimeout(() => document.body.classList.remove('printing-evacuation'), 500);
+        }
+
+        // ⌨️ Accessibility: Tutup modal aktif saat menekan tombol Escape
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                stopQrCamera();
+                const closeBtn = document.querySelector('[role="dialog"] button[aria-label^="Tutup"]');
+                if (closeBtn) closeBtn.click();
+            }
+        });
     </script>
 </div>
 </div>
