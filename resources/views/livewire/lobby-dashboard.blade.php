@@ -164,7 +164,7 @@
                         <span>&rarr;</span>
                     </a>
                     <button type="button" wire:click="openFeaturesModal" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-xl border border-white/20 transition whitespace-nowrap">
-                        <span>✨ Direktori 12 Fitur</span>
+                        <span>✨ Direktori 14 Fitur</span>
                     </button>
                 </div>
             </div>
@@ -255,7 +255,7 @@
                         <span class="text-[8px] bg-emerald-100 text-emerald-800 font-extrabold px-1 py-0.5 rounded uppercase">Katalog</span>
                     </div>
                     <h4 class="text-[11px] font-bold text-gray-900 group-hover:text-emerald-700">Semua Fitur</h4>
-                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Direktori 12 Fitur</p>
+                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Direktori 14 Fitur</p>
                     <span class="mt-1.5 inline-flex items-center text-[9px] text-emerald-600 font-bold">Lihat Semua &rarr;</span>
                 </button>
             </div>
@@ -278,7 +278,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="openFeaturesModal" class="inline-flex items-center gap-1.5 text-xs font-bold bg-white text-indigo-900 hover:bg-indigo-50 px-3.5 py-2 rounded-xl transition shadow-md whitespace-nowrap">
-                        <span>✨ Direktori 12 Fitur Lengkap</span>
+                        <span>✨ Direktori 14 Fitur Lengkap</span>
                         <span>&rarr;</span>
                     </button>
                 </div>
@@ -511,7 +511,7 @@
         @endif
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Form Check-In Tamu (Kiri) -->
         <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-fit">
             <h2 class="text-lg font-bold mb-4 text-gray-800 flex items-center justify-between">
@@ -527,7 +527,6 @@
                         🛎️ Front Desk
                     </span>
                 @endif
-            </h2>
             </h2>
 
             <form wire:submit="save" class="space-y-4">
@@ -716,7 +715,7 @@
         </div>
 
         <!-- Tabel Daftar Aktivitas Tamu (Kanan) -->
-        <div class="md:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                 <div>
                     <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
@@ -724,7 +723,7 @@
                     </h2>
                     <p class="text-xs text-gray-500 mt-0.5">Pemantauan interaktif reaktif &bull; Powered by Livewire</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <!-- Tombol Unduh CSV Hari Ini -->
                     <button type="button" wire:click="exportTodayCsv" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full transition shadow-sm" title="Unduh data seluruh tamu hari ini ke file CSV (.csv / Excel)">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -734,11 +733,13 @@
                         <span class="sm:hidden">CSV</span>
                     </button>
 
-                    <button type="button" wire:click="generateDemoVisitors" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gradient-to-r from-purple-50 to-indigo-50 hover:from-purple-100 hover:to-indigo-100 text-purple-700 border border-purple-200 px-3 py-1 rounded-full transition shadow-sm" title="Generate 5 data tamu contoh otomatis untuk demo lobi ramai">
-                        <span>🎲</span>
-                        <span wire:loading.remove wire:target="generateDemoVisitors">Simulasi Tamu Ramai</span>
-                        <span wire:loading wire:target="generateDemoVisitors">Membuat Tamu...</span>
-                    </button>
+                    @if(Auth::user()?->isAdmin() && app()->environment('local', 'testing'))
+                        <button type="button" wire:click="generateDemoVisitors" wire:loading.attr="disabled" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-gradient-to-r from-purple-50 to-indigo-50 hover:from-purple-100 hover:to-indigo-100 text-purple-700 border border-purple-200 px-3 py-1 rounded-full transition shadow-sm" title="Generate 5 data tamu contoh otomatis untuk demo lobi ramai">
+                            <span>🎲</span>
+                            <span wire:loading.remove wire:target="generateDemoVisitors">Simulasi Tamu Ramai</span>
+                            <span wire:loading wire:target="generateDemoVisitors">Membuat Tamu...</span>
+                        </button>
+                    @endif
                     <span class="text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full font-bold">
                         {{ $visitors->total() }} Tamu Tercatat
                     </span>
@@ -761,26 +762,26 @@
                         Dijadwalkan ({{ $stats['scheduled'] }})
                     </button>
                     <button type="button" wire:click="setStatusFilter('CHECKED_OUT')" class="px-3 py-1.5 rounded-lg transition {{ $statusFilter === 'CHECKED_OUT' ? 'bg-white text-gray-800 shadow-sm' : 'text-gray-600 hover:text-gray-900' }}">
-                        Selesai ({{ $stats['checked_out_today'] }})
+                        Selesai ({{ $stats['checked_out_all'] }})
                     </button>
                     <button type="button" wire:click="setStatusFilter('VIP')" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 {{ $statusFilter === 'VIP' ? 'bg-amber-400 text-amber-950 font-bold shadow-sm' : 'text-gray-600 hover:text-gray-900' }}" title="Filter Tamu VIP">
                         <span>⭐</span>
-                        VIP ({{ $stats['vip_count'] }})
+                        VIP ({{ $stats['vip_all'] }})
                     </button>
                 </div>
 
                 <!-- ⚡ Quick Check-Out Pass Scanner Input Console -->
-                <form wire:submit.prevent="quickCheckout" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-50 to-orange-50 p-1.5 rounded-xl border border-amber-200 shadow-sm">
-                    <div class="relative">
+                <form wire:submit.prevent="quickCheckout" class="flex flex-wrap items-center gap-1.5 bg-gradient-to-r from-amber-50 to-orange-50 p-1.5 rounded-xl border border-amber-200 shadow-sm">
+                    <div class="relative flex-1 sm:flex-initial">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-amber-600 text-xs font-bold">
                             ⚡
                         </span>
-                        <input type="text" id="quick-pass-input" wire:model="quickPassCode" placeholder="Scan Barcode / Pass..." class="pl-7 pr-3 py-1.5 text-xs border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white w-44 font-mono font-medium">
+                        <input type="text" id="quick-pass-input" wire:model="quickPassCode" aria-label="Kode Pass Quick Check-Out" placeholder="Scan Barcode / Pass..." class="pl-7 pr-3 py-1.5 text-xs border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 bg-white w-full sm:w-44 font-mono font-medium">
                     </div>
                     <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap flex items-center gap-1">
                         <span>Check-Out</span>
                     </button>
-                    <button type="button" wire:click="openCameraModal" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap flex items-center gap-1" title="Buka Kamera untuk scan QR Code Pass Tamu">
+                    <button type="button" wire:click="openCameraModal" aria-label="Buka Kamera Scanner QR" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap flex items-center gap-1" title="Buka Kamera untuk scan QR Code Pass Tamu">
                         <span>📷 Scan Kamera</span>
                     </button>
                 </form>
@@ -1375,8 +1376,8 @@
     @endif
 
     @if($showFeaturesModal)
-        <!-- Modal Direktori 12 Fitur Unggulan Sistem LobbyFlow -->
-        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <!-- Modal Direktori 14 Fitur Unggulan Sistem LobbyFlow -->
+        <div role="dialog" aria-modal="true" aria-label="Direktori 14 Fitur Unggulan Sistem" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-indigo-200">
                 <!-- Header Direktori Fitur -->
                 <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 text-white p-5 flex justify-between items-center">
@@ -1386,13 +1387,13 @@
                         </div>
                         <div>
                             <div class="flex items-center gap-2">
-                                <h3 class="text-lg font-extrabold tracking-wide uppercase">Direktori 12 Fitur Unggulan Sistem</h3>
+                                <h3 class="text-lg font-extrabold tracking-wide uppercase">Direktori 14 Fitur Unggulan Sistem</h3>
                                 <span class="text-[10px] bg-emerald-400/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-400/40">100% Siap Diuji</span>
                             </div>
-                            <p class="text-xs text-indigo-100">Katalog modul dan kapabilitas sistem LobbyFlow hasil revisi & pengujian</p>
+                            <p class="text-xs text-indigo-100">Katalog modul dan kapabilitas sistem LobbyFlow hasil revisi &amp; pengujian</p>
                         </div>
                     </div>
-                    <button type="button" wire:click="closeFeaturesModal" class="text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
+                    <button type="button" wire:click="closeFeaturesModal" aria-label="Tutup Direktori Fitur" class="text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
                 </div>
 
                 <!-- Konten Daftar 12 Fitur -->
@@ -1581,7 +1582,7 @@
 
     <!-- Modal Akses Wi-Fi Tamu (Guest Wi-Fi Voucher) -->
     @if($showWifiModal)
-        <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Akses Wi-Fi Tamu Gedung" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-blue-200">
                 <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white p-5 flex justify-between items-center">
                     <div class="flex items-center gap-3">
@@ -1590,13 +1591,21 @@
                         </div>
                         <div>
                             <h3 class="text-base font-extrabold tracking-wide">Akses Wi-Fi Tamu Gedung</h3>
-                            <p class="text-xs text-blue-100">Koneksi internet resmi untuk pengunjung & mitra</p>
+                            <p class="text-xs text-blue-100">Koneksi internet resmi untuk pengunjung &amp; mitra</p>
                         </div>
                     </div>
-                    <button type="button" wire:click="closeWifiModal" class="text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
+                    <button type="button" wire:click="closeWifiModal" aria-label="Tutup Modal Wi-Fi" class="text-white/80 hover:text-white font-bold text-xl px-2">✕</button>
                 </div>
 
                 <div class="p-6 text-center space-y-4">
+                    <!-- QR Code Wi-Fi Otomatis (WPA) -->
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="p-2.5 bg-white rounded-xl border border-blue-200 shadow-sm inline-block">
+                            {!! app(\App\Services\QrCodeService::class)->generateSvg('WIFI:T:WPA;S:LobbyFlow-Guest;P:Tamu'.date('Y').'!;;', 130) !!}
+                        </div>
+                        <span class="text-[10px] text-blue-700 font-semibold mt-1.5">Scan QR Code ini dengan kamera ponsel untuk terhubung otomatis</span>
+                    </div>
+
                     <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-100 space-y-3">
                         <div class="text-left text-xs space-y-2">
                             <div class="flex justify-between items-center pb-2 border-b border-blue-200/50">
@@ -1607,7 +1616,7 @@
                                 <span class="text-gray-500 font-semibold">Kata Sandi (Password):</span>
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-mono font-bold text-indigo-700 text-sm">Tamu{{ date('Y') }}!</span>
-                                    <button type="button" onclick="navigator.clipboard.writeText('Tamu{{ date('Y') }}!'); showCopyToast('Tamu{{ date('Y') }}!')" class="text-indigo-600 hover:text-indigo-800 text-xs" title="Salin Password">
+                                    <button type="button" onclick="navigator.clipboard.writeText('Tamu{{ date('Y') }}!'); showCopyToast('Tamu{{ date('Y') }}!')" aria-label="Salin Password Wi-Fi" class="text-indigo-600 hover:text-indigo-800 text-xs" title="Salin Password">
                                         📋
                                     </button>
                                 </div>
@@ -1617,10 +1626,6 @@
                                 <span class="text-emerald-700 font-bold text-xs">WPA3 Secure &bull; High Speed</span>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-gray-600">
-                        <p class="font-medium">💡 Informasi Wi-Fi ini juga tercetak secara otomatis pada kartu <strong>Visitor Pass</strong> yang diberikan kepada tamu.</p>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2 border-t">
@@ -1633,9 +1638,9 @@
         </div>
     @endif
 
-    <!-- Modal Kamera Barcode & QR Code Scanner -->
+    <!-- Modal Kamera Barcode & QR Code Scanner (WebRTC Live Scanner) -->
     @if($showCameraModal)
-        <div class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Kamera Scanner Pass Tamu" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-indigo-200">
                 <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 text-white p-4 flex justify-between items-center">
                     <div class="flex items-center gap-2.5">
@@ -1647,32 +1652,36 @@
                             <p class="text-[11px] text-indigo-200">Arahkan QR Code Visitor Pass ke depan kamera</p>
                         </div>
                     </div>
-                    <button type="button" wire:click="closeCameraModal" class="text-white/80 hover:text-white font-bold text-lg px-2">✕</button>
+                    <button type="button" wire:click="closeCameraModal" onclick="stopQrCamera()" aria-label="Tutup Scanner Kamera" class="text-white/80 hover:text-white font-bold text-lg px-2">✕</button>
                 </div>
 
                 <div class="p-5 space-y-4 text-center">
-                    <!-- Kamera Viewfinder Simulation / Real WebRTC -->
+                    <!-- Real WebRTC Video + BarcodeDetector / Manual Fallback -->
                     <div class="relative bg-slate-950 rounded-2xl overflow-hidden aspect-video flex items-center justify-center border-2 border-indigo-500 shadow-inner">
-                        <div class="absolute inset-0 flex items-center justify-center">
-                            <div class="w-48 h-48 border-2 border-dashed border-emerald-400 rounded-2xl relative animate-pulse flex items-center justify-center">
+                        <video id="qr-video-preview" class="w-full h-full object-cover hidden" autoplay playsinline muted></video>
+                        <div id="qr-camera-overlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <div class="w-44 h-44 border-2 border-dashed border-emerald-400 rounded-2xl relative flex items-center justify-center">
                                 <span class="text-xs text-emerald-300 font-mono bg-black/60 px-2 py-1 rounded">Target QR Code</span>
-                                <div class="absolute inset-x-0 top-1/2 h-0.5 bg-rose-500 shadow-[0_0_10px_#f43f5e] animate-bounce"></div>
+                                <div class="absolute inset-x-0 top-1/2 h-0.5 bg-rose-500 shadow-[0_0_10px_#f43f5e] animate-pulse"></div>
                             </div>
                         </div>
-                        <p class="text-xs text-gray-400 absolute bottom-3">Kamera scanner aktif &bull; Siap memindai</p>
+                        <button type="button" onclick="startQrCamera()" id="start-camera-btn" class="relative z-10 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg transition">
+                            🎥 Aktifkan Kamera Webcam
+                        </button>
+                        <p id="qr-camera-status" class="text-[11px] text-gray-300 absolute bottom-2 bg-black/60 px-2.5 py-0.5 rounded-full">Klik tombol di atas untuk mengaktifkan webcam</p>
                     </div>
 
-                    <!-- Input Cepat / Demo Scanner Trigger -->
+                    <!-- Input Cepat / Fallback Manual -->
                     <div class="flex items-center gap-2">
-                        <input type="text" wire:model="quickPassCode" placeholder="Atau ketik/tempel Kode Pass..." class="flex-1 p-2 text-xs border rounded-lg font-mono focus:ring-2 focus:ring-indigo-500">
-                        <button type="button" wire:click="quickCheckout" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap">
+                        <input type="text" id="modal-quick-pass-input" wire:model="quickPassCode" placeholder="Atau ketik/tempel Kode Pass..." class="flex-1 p-2 text-xs border rounded-lg font-mono focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" wire:click="quickCheckout" onclick="stopQrCamera()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap">
                             Check-Out
                         </button>
                     </div>
 
                     <div class="flex justify-between items-center text-xs text-gray-500 pt-2 border-t">
-                        <span class="text-[11px]">Mendukung barcode 1D & QR Code 2D</span>
-                        <button type="button" wire:click="closeCameraModal" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
+                        <span class="text-[11px]">Mendukung WebRTC BarcodeDetector &amp; input manual</span>
+                        <button type="button" wire:click="closeCameraModal" onclick="stopQrCamera()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                             Tutup Scanner
                         </button>
                     </div>
@@ -1681,11 +1690,11 @@
         </div>
     @endif
 
-    <!-- Mode Kiosk Tamu Mandiri (Self-Service Kiosk Mode) -->
+    <!-- Mode Kiosk Tamu Mandiri (Isolated Self-Service Kiosk Mode) -->
     @if($kioskMode)
-        <div class="fixed inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 z-50 text-white p-6 md:p-10 flex flex-col justify-between overflow-y-auto">
+        <div role="dialog" aria-modal="true" aria-label="Mode Kiosk Self-Service" class="fixed inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 z-50 text-white p-6 md:p-10 flex flex-col justify-between overflow-y-auto">
             <!-- Header Kiosk -->
-            <div class="flex justify-between items-center border-b border-white/10 pb-4">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b border-white/10 pb-4">
                 <div class="flex items-center gap-3">
                     <img src="{{ asset('logo.svg') }}" alt="Logo" class="w-12 h-12 rounded-xl shadow-md">
                     <div>
@@ -1693,43 +1702,128 @@
                         <p class="text-xs text-gray-400">Selamat datang di Meja Resepsionis Mandiri</p>
                     </div>
                 </div>
-                <button type="button" wire:click="toggleKioskMode" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold text-gray-300 transition flex items-center gap-1.5 border border-white/15">
-                    <span>✕</span>
-                    <span>Kembali ke Resepsionis</span>
+                <button type="button" wire:click="requestKioskExit" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold text-gray-300 transition flex items-center gap-1.5 border border-white/15">
+                    <span>🔒</span>
+                    <span>Keluar Mode Kiosk (Petugas)</span>
                 </button>
             </div>
 
             <!-- Konten Utama Kiosk Touchscreen -->
-            <div class="max-w-xl mx-auto w-full my-8 text-center space-y-6">
-                <div class="space-y-2">
-                    <span class="text-5xl">👋</span>
-                    <h1 class="text-3xl font-extrabold text-white">Selamat Datang di Kantor Kami</h1>
-                    <p class="text-sm text-indigo-200">Silakan pilih layanan registrasi tamu mandiri di bawah ini:</p>
-                </div>
+            <div class="max-w-xl mx-auto w-full my-8 space-y-6">
+                @if($kioskPassResult)
+                    <!-- Layar Sukses Self Check-In -->
+                    <div class="bg-white/10 backdrop-blur-md border border-emerald-400/40 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-4xl">✅</div>
+                        <h2 class="text-2xl font-extrabold text-white">Registrasi Berhasil!</h2>
+                        <p class="text-sm text-indigo-100">Notifikasi kedatangan Anda telah dikirim ke Host. Simpan Kode Pass Anda untuk Check-Out:</p>
+                        <div class="inline-block bg-slate-950/80 border border-indigo-400/40 px-6 py-3 rounded-2xl font-mono text-2xl font-black tracking-widest text-amber-300">
+                            {{ $kioskPassResult }}
+                        </div>
+                        <div class="pt-4">
+                            <button type="button" wire:click="closeKioskCheckIn" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-sm shadow-lg transition">
+                                Selesai &amp; Kembali ke Beranda Kiosk
+                            </button>
+                        </div>
+                    </div>
+                @elseif($showKioskCheckIn)
+                    <!-- Form Self Check-In Terisolasi -->
+                    <div class="bg-white text-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-indigo-200">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <div>
+                                <h3 class="text-lg font-extrabold text-slate-900">✍️ Check-In Tamu Mandiri</h3>
+                                <p class="text-xs text-slate-500">Lengkapi data kunjungan Anda di bawah ini</p>
+                            </div>
+                            <button type="button" wire:click="closeKioskCheckIn" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg bg-slate-100">
+                                &larr; Kembali
+                            </button>
+                        </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
-                    <button type="button" wire:click="toggleKioskMode" class="p-6 bg-white/10 hover:bg-indigo-600/40 rounded-2xl border-2 border-indigo-400/40 transition shadow-lg group hover:scale-[1.02] transform duration-150">
-                        <span class="text-4xl block mb-2">✍️</span>
-                        <h3 class="text-lg font-bold text-white group-hover:text-indigo-200">Check-In Baru</h3>
-                        <p class="text-xs text-gray-300 mt-1">Registrasi nama, instansi, dan pegawai yang dituju</p>
-                    </button>
+                        <form wire:submit="saveKioskVisitor" class="space-y-4 text-left">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                                <input type="text" wire:model="name" placeholder="Nama lengkap Anda" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                @error('name') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Asal Instansi / Perusahaan *</label>
+                                <input type="text" wire:model="instansi" placeholder="Contoh: PT Maju Jaya" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                @error('instansi') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Tujuan Bertemu (Host) *</label>
+                                <select wire:model="employee_id" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">-- Pilih Pegawai Tujuan --</option>
+                                    @foreach($employees as $emp)
+                                        <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->department }})</option>
+                                    @endforeach
+                                </select>
+                                @error('employee_id') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan Kunjungan *</label>
+                                <input type="text" wire:model="purpose" placeholder="Contoh: Meeting / Pengantaran Dokumen" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                @error('purpose') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                            </div>
+                            <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition">
+                                Konfirmasi Check-In Sekarang
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    <div class="text-center space-y-6">
+                        <div class="space-y-2">
+                            <span class="text-5xl">👋</span>
+                            <h1 class="text-3xl font-extrabold text-white">Selamat Datang di Kantor Kami</h1>
+                            <p class="text-sm text-indigo-200">Silakan pilih layanan registrasi tamu mandiri di bawah ini:</p>
+                        </div>
 
-                    <button type="button" wire:click="openCameraModal" class="p-6 bg-white/10 hover:bg-emerald-600/40 rounded-2xl border-2 border-emerald-400/40 transition shadow-lg group hover:scale-[1.02] transform duration-150">
-                        <span class="text-4xl block mb-2">⚡</span>
-                        <h3 class="text-lg font-bold text-white group-hover:text-emerald-200">Scan Check-Out</h3>
-                        <p class="text-xs text-gray-300 mt-1">Scan pass tamu untuk check-out saat meninggalkan gedung</p>
-                    </button>
-                </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+                            <button type="button" wire:click="openKioskCheckIn" class="p-6 bg-white/10 hover:bg-indigo-600/40 rounded-2xl border-2 border-indigo-400/40 transition shadow-lg group hover:scale-[1.02] transform duration-150">
+                                <span class="text-4xl block mb-2">✍️</span>
+                                <h3 class="text-lg font-bold text-white group-hover:text-indigo-200">Check-In Baru</h3>
+                                <p class="text-xs text-gray-300 mt-1">Registrasi nama, instansi, dan pegawai yang dituju</p>
+                            </button>
 
-                <div class="p-4 bg-white/5 rounded-2xl border border-white/10 text-xs text-gray-400 space-y-1">
-                    <p class="font-semibold text-gray-300">📶 Wi-Fi Tamu: <strong class="text-indigo-300 font-mono">LobbyFlow-Guest</strong> | Pass: <strong class="text-indigo-300 font-mono">Tamu{{ date('Y') }}!</strong></p>
-                    <p>Harap selalu mengenakan kartu Visitor Pass selama berada di lingkungan perkantoran.</p>
-                </div>
+                            <button type="button" wire:click="openCameraModal" class="p-6 bg-white/10 hover:bg-emerald-600/40 rounded-2xl border-2 border-emerald-400/40 transition shadow-lg group hover:scale-[1.02] transform duration-150">
+                                <span class="text-4xl block mb-2">⚡</span>
+                                <h3 class="text-lg font-bold text-white group-hover:text-emerald-200">Scan Check-Out</h3>
+                                <p class="text-xs text-gray-300 mt-1">Scan pass tamu untuk check-out saat meninggalkan gedung</p>
+                            </button>
+                        </div>
+
+                        <div class="p-4 bg-white/5 rounded-2xl border border-white/10 text-xs text-gray-400 space-y-1">
+                            <p class="font-semibold text-gray-300">📶 Wi-Fi Tamu: <strong class="text-indigo-300 font-mono">LobbyFlow-Guest</strong> | Pass: <strong class="text-indigo-300 font-mono">Tamu{{ date('Y') }}!</strong></p>
+                            <p>Harap selalu mengenakan kartu Visitor Pass selama berada di lingkungan perkantoran.</p>
+                        </div>
+                    </div>
+                @endif
             </div>
+
+            <!-- Modal Verifikasi Password Petugas untuk Keluar Mode Kiosk -->
+            @if($showKioskExitModal)
+                <div class="fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+                    <div class="bg-white text-slate-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+                        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                            <span>🔒</span> Verifikasi Petugas
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Masukkan password akun petugas untuk keluar dari Mode Kiosk.</p>
+                        <form wire:submit="confirmKioskExit" class="mt-4 space-y-3">
+                            <input type="password" wire:model="kioskExitPassword" placeholder="Password petugas..." autofocus class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                            @error('kioskExitPassword')
+                                <p class="text-xs text-rose-600 font-semibold">{{ $message }}</p>
+                            @enderror
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button type="button" wire:click="cancelKioskExit" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Batal</button>
+                                <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm">Buka Dashboard</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endif
 
             <!-- Footer Kiosk -->
             <div class="text-center text-xs text-gray-500 border-t border-white/10 pt-4">
-                LobbyFlow Enterprise Kiosk Mode &bull; Touch-Screen Ready &bull; Dilindungi CCTV & Standar K3
+                LobbyFlow Enterprise Kiosk Mode &bull; Touch-Screen Ready &bull; Dilindungi CCTV &amp; Standar K3
             </div>
         </div>
     @endif
@@ -1829,6 +1923,71 @@
                 toast.classList.remove('translate-y-0', 'opacity-100');
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2500);
+        }
+
+        // 📷 WebRTC Live QR Camera Scanner + BarcodeDetector
+        let qrMediaStream = null;
+        let qrScanLoopId = null;
+
+        async function startQrCamera() {
+            const video = document.getElementById('qr-video-preview');
+            const startBtn = document.getElementById('start-camera-btn');
+            const status = document.getElementById('qr-camera-status');
+            if (!video || !status) return;
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                status.textContent = 'Browser tidak mendukung kamera WebRTC. Gunakan input manual di bawah.';
+                return;
+            }
+
+            try {
+                qrMediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = qrMediaStream;
+                video.classList.remove('hidden');
+                if (startBtn) startBtn.classList.add('hidden');
+                status.textContent = 'Kamera aktif • Arahkan QR Pass ke kotak target';
+
+                if ('BarcodeDetector' in window) {
+                    const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128'] });
+                    const scanFrame = async () => {
+                        if (!qrMediaStream || video.readyState < 2) {
+                            qrScanLoopId = requestAnimationFrame(scanFrame);
+                            return;
+                        }
+                        try {
+                            const codes = await detector.detect(video);
+                            if (codes.length > 0) {
+                                const codeVal = codes[0].rawValue;
+                                const input = document.getElementById('modal-quick-pass-input');
+                                if (input) {
+                                    input.value = codeVal;
+                                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                                }
+                                status.textContent = `Terdeteksi: ${codeVal}`;
+                                stopQrCamera();
+                                return;
+                            }
+                        } catch (_) {}
+                        qrScanLoopId = requestAnimationFrame(scanFrame);
+                    };
+                    qrScanLoopId = requestAnimationFrame(scanFrame);
+                } else {
+                    status.textContent = 'Kamera aktif • BarcodeDetector tidak tersedia di browser ini, tempel kode di bawah';
+                }
+            } catch (err) {
+                status.textContent = 'Izin kamera ditolak atau tidak ada webcam. Gunakan input manual.';
+            }
+        }
+
+        function stopQrCamera() {
+            if (qrScanLoopId) {
+                cancelAnimationFrame(qrScanLoopId);
+                qrScanLoopId = null;
+            }
+            if (qrMediaStream) {
+                qrMediaStream.getTracks().forEach(track => track.stop());
+                qrMediaStream = null;
+            }
         }
     </script>
 </div>

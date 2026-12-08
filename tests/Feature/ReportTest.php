@@ -122,3 +122,12 @@ test('admin can render printable PDF layout with window print trigger', function
     $response->assertSee('Fajar Nugraha');
     $response->assertSee('window.print()', false);
 });
+
+test('report dashboard handles invalid month query parameter gracefully without 500 error', function () {
+    $admin = User::factory()->admin()->create();
+
+    $response = $this->actingAs($admin)->get(route('reports.index', ['month' => 'invalid-month']));
+
+    $response->assertStatus(200);
+    $response->assertSee('Laporan & Analisis Kunjungan Tamu', false);
+});

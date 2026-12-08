@@ -222,7 +222,7 @@
                 <tbody class="divide-y text-sm">
                     @forelse($visitors as $index => $v)
                         <tr class="hover:bg-gray-50/75 transition">
-                            <td class="py-3 text-gray-500 text-xs">{{ $index + 1 }}</td>
+                            <td class="py-3 text-gray-500 text-xs">{{ ($visitors->firstItem() ?? 1) + $index }}</td>
                             <td class="py-3 font-mono text-xs text-indigo-600 font-semibold">{{ $v->qr_code ?? ('PASS-' . $v->id) }}</td>
                             <td class="py-3">
                                 <p class="font-semibold text-gray-800">{{ $v->name ?? $v->nama_tamu }}</p>

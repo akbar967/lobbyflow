@@ -39,14 +39,24 @@ class ReportDashboard extends Component
 
     public array $instansiCounts = [];
 
+    public static function normalizeMonth(?string $month): string
+    {
+        if ($month && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            return $month;
+        }
+
+        return now()->format('Y-m');
+    }
+
     public function mount(): void
     {
-        $this->selectedMonth = (string) request()->query('month', now()->format('Y-m'));
+        $this->selectedMonth = self::normalizeMonth((string) request()->query('month', now()->format('Y-m')));
         $this->loadReportData();
     }
 
     public function loadReportData(): void
     {
+        $this->selectedMonth = self::normalizeMonth($this->selectedMonth);
         $startOfMonth = Carbon::parse($this->selectedMonth.'-01')->startOfMonth();
         $endOfMonth = Carbon::parse($this->selectedMonth.'-01')->endOfMonth();
 
@@ -81,7 +91,10 @@ class ReportDashboard extends Component
         $geminiService = app(GeminiService::class);
         $this->aiSummary = $geminiService->generateExecutiveSummary($this->stats, $this->selectedMonth);
 
-        // Daily Trend Chart Data
+        // Daily Trend Chart Data (O(N) single pass grouping)
+        $groupedByDate = $visitors->groupBy(fn ($v) => Carbon::parse($v->created_at)->format('Y-m-d'))
+            ->map(fn ($items) => $items->count());
+
         $daysInMonth = $endOfMonth->day;
         $dailyDates = [];
         $dailyCounts = [];
@@ -89,9 +102,7 @@ class ReportDashboard extends Component
         for ($day = 1; $day <= $daysInMonth; $day++) {
             $dateString = Carbon::createFromDate($startOfMonth->year, $startOfMonth->month, $day)->format('Y-m-d');
             $dailyDates[] = (string) $day;
-            $dailyCounts[] = $visitors->filter(function ($v) use ($dateString) {
-                return Carbon::parse($v->created_at)->format('Y-m-d') === $dateString;
-            })->count();
+            $dailyCounts[] = (int) ($groupedByDate[$dateString] ?? 0);
         }
 
         $this->dailyDates = $dailyDates;
@@ -133,13 +144,14 @@ class ReportDashboard extends Component
      */
     public static function handleExportExcel(Request $request): StreamedResponse
     {
-        $selectedMonth = $request->input('month', now()->format('Y-m'));
+        $selectedMonth = self::normalizeMonth($request->input('month'));
 
         return self::streamCsv($selectedMonth);
     }
 
     public static function streamCsv(string $selectedMonth): StreamedResponse
     {
+        $selectedMonth = self::normalizeMonth($selectedMonth);
         $startOfMonth = Carbon::parse($selectedMonth.'-01')->startOfMonth();
         $endOfMonth = Carbon::parse($selectedMonth.'-01')->endOfMonth();
 
@@ -196,7 +208,7 @@ class ReportDashboard extends Component
      */
     public static function handleExportPdf(Request $request, GeminiService $geminiService)
     {
-        $selectedMonth = $request->input('month', now()->format('Y-m'));
+        $selectedMonth = self::normalizeMonth($request->input('month'));
         $startOfMonth = Carbon::parse($selectedMonth.'-01')->startOfMonth();
         $endOfMonth = Carbon::parse($selectedMonth.'-01')->endOfMonth();
 
@@ -229,6 +241,7 @@ class ReportDashboard extends Component
 
     public function render()
     {
+        $this->selectedMonth = self::normalizeMonth($this->selectedMonth);
         $startOfMonth = Carbon::parse($this->selectedMonth.'-01')->startOfMonth();
         $endOfMonth = Carbon::parse($this->selectedMonth.'-01')->endOfMonth();
 

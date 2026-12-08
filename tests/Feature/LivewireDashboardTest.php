@@ -177,6 +177,9 @@ test('livewire executes fast checkout via quick pass barcode scanner', function 
 });
 
 test('livewire manages employee master data including deletion', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
     $employee = Employee::create([
         'name' => 'Pegawai Uji Hapus',
         'department' => 'Testing',
@@ -220,6 +223,9 @@ test('livewire supports visitor pre-registration and arrival confirmation', func
 });
 
 test('livewire generates demo visitors to make dashboard lively', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
     Livewire::test(LobbyDashboard::class)
         ->call('generateDemoVisitors')
         ->assertSee('Google Indonesia')
@@ -253,12 +259,19 @@ test('livewire generates whatsapp notification preview for host', function () {
         ->assertSee('Maya Anggraini');
 });
 
-test('livewire edits and saves announcement ticker', function () {
+test('livewire edits and saves announcement ticker persistently in cache', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
     Livewire::test(LobbyDashboard::class)
         ->call('editAnnouncement')
         ->set('newAnnouncement', '📢 Hari ini ada audit ISO 27001 di lantai 3.')
         ->call('saveAnnouncement')
-        ->assertSee('Pengumuman lobi berhasil diperbarui!')
+        ->assertSee('Pengumuman lobi berhasil diperbarui dan disimpan!')
+        ->assertSee('audit ISO 27001');
+
+    // Verify persistence across fresh component mount
+    Livewire::test(LobbyDashboard::class)
         ->assertSee('audit ISO 27001');
 });
 
@@ -337,7 +350,7 @@ test('livewire dispatches play-chime event on visitor save and checkout', functi
 test('livewire opens and closes features directory modal', function () {
     Livewire::test(LobbyDashboard::class)
         ->call('openFeaturesModal')
-        ->assertSee('Direktori 12 Fitur Unggulan Sistem')
+        ->assertSee('Direktori 14 Fitur Unggulan Sistem')
         ->assertSee('Smart Scan AI (Vision OCR)')
         ->assertSee('Quick Pass Barcode Scanner')
         ->call('closeFeaturesModal')
@@ -542,4 +555,193 @@ test('handles scheduled_at gracefully when pra-registration is enabled', functio
     expect($visitor)->not->toBeNull()
         ->and($visitor->status)->toBe('SCHEDULED')
         ->and($visitor->scheduled_at)->not->toBeNull();
+});
+
+test('receptionist is blocked from admin-only actions like employee CRUD, announcement, and demo generator', function () {
+    $receptionist = User::factory()->receptionist()->create();
+    $employee = Employee::create([
+        'name' => 'Pegawai Tetap',
+        'department' => 'IT',
+        'email' => 'tetap@company.com',
+    ]);
+
+    $this->actingAs($receptionist);
+
+    Livewire::test(LobbyDashboard::class)
+        ->call('deleteEmployee', $employee->id)
+        ->assertSee('Akses Terbatas: Hanya Administrator')
+        ->set('new_emp_name', 'Pegawai Baru')
+        ->set('new_emp_department', 'HR')
+        ->set('new_emp_email', 'baru@company.com')
+        ->call('addEmployee')
+        ->assertSee('Akses Terbatas: Hanya Administrator')
+        ->set('newAnnouncement', 'Pengumuman Ilegal')
+        ->call('saveAnnouncement')
+        ->assertSee('Akses Terbatas: Hanya Administrator')
+        ->call('generateDemoVisitors')
+        ->assertSee('Akses Terbatas: Hanya Administrator');
+
+    expect(Employee::find($employee->id))->not->toBeNull()
+        ->and(Employee::where('email', 'baru@company.com')->exists())->toBeFalse()
+        ->and(Visitor::count())->toBe(0);
+});
+
+test('agreement checkbox must be accepted when checking in a visitor', function () {
+    $employee = Employee::create([
+        'name' => 'Budi',
+        'department' => 'GA',
+        'email' => 'budi@company.com',
+    ]);
+
+    Livewire::test(LobbyDashboard::class)
+        ->set('name', 'Tamu Tanpa Setuju')
+        ->set('instansi', 'PT Coba')
+        ->set('employee_id', $employee->id)
+        ->set('purpose', 'Meeting')
+        ->set('agreement', false)
+        ->call('save')
+        ->assertHasErrors(['agreement']);
+});
+
+test('editVisitor and updateVisitor update fields and allow clearing scheduled_at', function () {
+    $employee = Employee::create([
+        'name' => 'Host Awal',
+        'department' => 'Ops',
+        'email' => 'hostawal@company.com',
+    ]);
+
+    $visitor = Visitor::create([
+        'name' => 'Nama Salah',
+        'instansi' => 'PT Lama',
+        'employee_id' => $employee->id,
+        'purpose' => 'Tujuan Lama',
+        'status' => 'SCHEDULED',
+        'scheduled_at' => now()->addDay(),
+        'is_vip' => false,
+    ]);
+
+    Livewire::test(LobbyDashboard::class)
+        ->call('editVisitor', $visitor->id)
+        ->set('edit_name', 'Nama Benar')
+        ->set('edit_instansi', 'PT Baru')
+        ->set('edit_purpose', 'Tujuan Baru')
+        ->set('edit_is_vip', true)
+        ->set('edit_scheduled_at', '')
+        ->call('updateVisitor')
+        ->assertHasNoErrors()
+        ->assertSee('Data kunjungan tamu berhasil diperbarui.');
+
+    $fresh = $visitor->fresh();
+    expect($fresh->name)->toBe('Nama Benar')
+        ->and($fresh->instansi)->toBe('PT Baru')
+        ->and($fresh->is_vip)->toBeTrue()
+        ->and($fresh->scheduled_at)->toBeNull();
+});
+
+test('quickCheckout targets only INSIDE visitors for partial pass code and handles non-matching safely', function () {
+    $employee = Employee::create([
+        'name' => 'Andi',
+        'department' => 'IT',
+        'email' => 'andi@company.com',
+    ]);
+
+    $checkedOut = Visitor::create([
+        'name' => 'Tamu Sudah Pulang',
+        'instansi' => 'PT Pulang',
+        'employee_id' => $employee->id,
+        'purpose' => 'Selesai',
+        'qr_code' => 'PASS-OLD001',
+        'status' => 'CHECKED_OUT',
+    ]);
+
+    $inside = Visitor::create([
+        'name' => 'Tamu Masih Di Dalam',
+        'instansi' => 'PT Aktif',
+        'employee_id' => $employee->id,
+        'purpose' => 'Meeting',
+        'qr_code' => 'PASS-ACTIVE99',
+        'status' => 'INSIDE',
+    ]);
+
+    // Typing "PASS" should match the INSIDE visitor, NOT fail on the earlier CHECKED_OUT row
+    Livewire::test(LobbyDashboard::class)
+        ->set('quickPassCode', 'ACTIVE99')
+        ->call('quickCheckout')
+        ->assertSee('berhasil check-out!');
+
+    expect($inside->fresh()->status)->toBe('CHECKED_OUT')
+        ->and($checkedOut->fresh()->status)->toBe('CHECKED_OUT');
+});
+
+test('updatedSelectAll respects active search and status filter', function () {
+    $employee = Employee::create([
+        'name' => 'Dewi',
+        'department' => 'HR',
+        'email' => 'dewi@company.com',
+    ]);
+
+    $v1 = Visitor::create([
+        'name' => 'Target Filter',
+        'instansi' => 'PT Alpha',
+        'employee_id' => $employee->id,
+        'purpose' => 'Meeting',
+        'status' => 'INSIDE',
+    ]);
+
+    Visitor::create([
+        'name' => 'Tamu Lain',
+        'instansi' => 'PT Beta',
+        'employee_id' => $employee->id,
+        'purpose' => 'Meeting',
+        'status' => 'INSIDE',
+    ]);
+
+    Livewire::test(LobbyDashboard::class)
+        ->set('search', 'Target Filter')
+        ->set('selectAll', true)
+        ->assertSet('selectedVisitors', [(string) $v1->id]);
+});
+
+test('kiosk mode isolates guest self-check-in and requires staff password to exit', function () {
+    $staff = User::factory()->receptionist()->create([
+        'password' => bcrypt('secret123'),
+    ]);
+
+    $employee = Employee::create([
+        'name' => 'Host Kiosk',
+        'department' => 'Sales',
+        'email' => 'sales@company.com',
+    ]);
+
+    $this->actingAs($staff);
+
+    Livewire::test(LobbyDashboard::class)
+        ->call('toggleKioskMode')
+        ->assertSet('kioskMode', true)
+        ->call('openKioskCheckIn')
+        ->assertSet('showKioskCheckIn', true)
+        ->set('name', 'Tamu Kiosk Mandiri')
+        ->set('instansi', 'PT Mandiri')
+        ->set('employee_id', $employee->id)
+        ->set('purpose', 'Kunjungan Mandiri')
+        ->call('saveKioskVisitor')
+        ->assertHasNoErrors()
+        ->assertSee('Registrasi Berhasil!')
+        ->assertSet('kioskMode', true)
+        // Wrong password should NOT exit kiosk
+        ->call('requestKioskExit')
+        ->set('kioskExitPassword', 'wrong-pass')
+        ->call('confirmKioskExit')
+        ->assertHasErrors(['kioskExitPassword'])
+        ->assertSet('kioskMode', true)
+        // Correct staff password exits kiosk
+        ->set('kioskExitPassword', 'secret123')
+        ->call('confirmKioskExit')
+        ->assertHasNoErrors()
+        ->assertSet('kioskMode', false);
+
+    $this->assertDatabaseHas('visitors', [
+        'name' => 'Tamu Kiosk Mandiri',
+        'status' => 'INSIDE',
+    ]);
 });

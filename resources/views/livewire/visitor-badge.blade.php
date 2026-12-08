@@ -27,7 +27,7 @@
     </style>
 
     <!-- Top Action Bar (Disembunyikan saat di-print) -->
-    <div class="no-print mb-6 flex items-center gap-3 bg-white px-5 py-3 rounded-xl shadow-sm border border-gray-200">
+    <div class="no-print mb-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-white px-4 sm:px-5 py-3 rounded-xl shadow-sm border border-gray-200 max-w-full">
         <button onclick="window.print()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 rounded-lg font-medium shadow-sm transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -65,7 +65,7 @@
             <!-- Foto / Inisial Avatar -->
             <div class="flex justify-center">
                 @if($visitor->id_card_image)
-                    <img src="{{ Storage::url($visitor->id_card_image) }}" alt="Foto Tamu" class="w-16 h-16 rounded-full object-cover border-2 {{ $visitor->is_vip ? 'border-amber-400' : 'border-indigo-400' }} shadow-md">
+                    <img src="{{ route('visitors.id-card', $visitor->id) }}" alt="Foto Tamu" class="w-16 h-16 rounded-full object-cover border-2 {{ $visitor->is_vip ? 'border-amber-400' : 'border-indigo-400' }} shadow-md">
                 @else
                     <div class="w-16 h-16 rounded-full {{ $visitor->is_vip ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-indigo-50 border-indigo-200 text-indigo-700' }} border-2 flex items-center justify-center font-bold text-2xl shadow-inner">
                         {{ strtoupper(substr($visitor->name, 0, 1)) }}

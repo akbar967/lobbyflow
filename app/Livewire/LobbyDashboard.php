@@ -9,9 +9,11 @@ use App\Services\OcrService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -112,12 +114,22 @@ class LobbyDashboard extends Component
     // Properti Roster Evakuasi Darurat (K3 / HSE)
     public bool $showEvacuationModal = false;
 
-    // Properti Modal Direktori 12 Fitur Unggulan
+    // Properti Modal Direktori 14 Fitur Unggulan
     public bool $showFeaturesModal = false;
+
+    // Properti Kiosk Self-Service Terisolasi
+    public bool $showKioskCheckIn = false;
+
+    public bool $showKioskExitModal = false;
+
+    public string $kioskExitPassword = '';
+
+    public ?string $kioskPassResult = null;
 
     public function mount(): void
     {
         $this->search = (string) request()->query('search', '');
+        $this->announcement = (string) Cache::get('lobby_announcement', $this->announcement);
     }
 
     public function updatingSearch(): void
@@ -150,6 +162,7 @@ class LobbyDashboard extends Component
             'purpose' => 'required|string|max:255',
             'id_card_image' => 'nullable|image|max:3072',
             'scheduled_at' => 'nullable|date',
+            'agreement' => 'accepted',
         ];
     }
 
@@ -159,6 +172,7 @@ class LobbyDashboard extends Component
         'employee_id.required' => 'Silakan pilih pegawai yang dituju.',
         'purpose.required' => 'Keperluan kunjungan wajib diisi.',
         'scheduled_at.date' => 'Format tanggal dan jam jadwal janji temu tidak valid.',
+        'agreement.accepted' => 'Tamu wajib menyetujui Tata Tertib Keamanan Gedung.',
     ];
 
     /**
@@ -206,7 +220,7 @@ class LobbyDashboard extends Component
 
         $idCardPath = null;
         if ($this->id_card_image) {
-            $idCardPath = $this->id_card_image->store('ktp_cards', 'public');
+            $idCardPath = $this->id_card_image->store('ktp_cards', 'local');
         }
 
         $status = $this->is_preregistered ? 'SCHEDULED' : 'INSIDE';
@@ -355,7 +369,7 @@ class LobbyDashboard extends Component
             'purpose' => $this->edit_purpose,
             'keperluan' => $this->edit_purpose,
             'is_vip' => $this->edit_is_vip,
-            'scheduled_at' => $this->edit_scheduled_at ? Carbon::parse($this->edit_scheduled_at) : $visitor->scheduled_at,
+            'scheduled_at' => $this->edit_scheduled_at ? Carbon::parse($this->edit_scheduled_at) : null,
         ]);
 
         $this->cancelEdit();
@@ -367,11 +381,20 @@ class LobbyDashboard extends Component
         $this->reset(['editingVisitorId', 'edit_name', 'edit_instansi', 'edit_employee_id', 'edit_purpose', 'edit_is_vip', 'edit_scheduled_at']);
     }
 
+    protected function authorizeAdmin(string $actionMessage): bool
+    {
+        if (! Auth::check() || ! Auth::user()->isAdmin()) {
+            $this->errorMessage = "Akses Terbatas: Hanya Administrator yang {$actionMessage}.";
+
+            return false;
+        }
+
+        return true;
+    }
+
     public function deleteVisitor(int $id): void
     {
-        if (Auth::check() && ! Auth::user()->isAdmin()) {
-            $this->errorMessage = 'Akses Terbatas: Hanya Administrator yang memiliki hak akses menghapus riwayat kunjungan tamu secara permanen.';
-
+        if (! $this->authorizeAdmin('memiliki hak akses menghapus riwayat kunjungan tamu secara permanen')) {
             return;
         }
 
@@ -383,6 +406,10 @@ class LobbyDashboard extends Component
 
     public function addEmployee(): void
     {
+        if (! $this->authorizeAdmin('dapat menambah data master pegawai')) {
+            return;
+        }
+
         $this->validate([
             'new_emp_name' => 'required|string|max:255',
             'new_emp_department' => 'required|string|max:255',
@@ -402,6 +429,10 @@ class LobbyDashboard extends Component
 
     public function seedDefaultEmployees(): void
     {
+        if (! $this->authorizeAdmin('dapat menginisialisasi data pegawai default')) {
+            return;
+        }
+
         if (Employee::count() === 0) {
             Employee::insert([
                 ['name' => 'Budi Santoso', 'department' => 'Human Resources (HRD)', 'email' => 'budi@company.com', 'created_at' => now(), 'updated_at' => now()],
@@ -416,6 +447,10 @@ class LobbyDashboard extends Component
 
     public function deleteEmployee(int $id): void
     {
+        if (! $this->authorizeAdmin('dapat menghapus data master pegawai')) {
+            return;
+        }
+
         $employee = Employee::findOrFail($id);
         $name = $employee->name;
         $employee->delete();
@@ -555,9 +590,16 @@ class LobbyDashboard extends Component
 
     public function saveAnnouncement(): void
     {
+        if (! $this->authorizeAdmin('dapat mengubah pengumuman lobi')) {
+            $this->isEditingAnnouncement = false;
+
+            return;
+        }
+
         if (trim($this->newAnnouncement) !== '') {
             $this->announcement = trim($this->newAnnouncement);
-            $this->successMessage = 'Pengumuman lobi berhasil diperbarui!';
+            Cache::forever('lobby_announcement', $this->announcement);
+            $this->successMessage = 'Pengumuman lobi berhasil diperbarui dan disimpan!';
         }
         $this->isEditingAnnouncement = false;
     }
@@ -569,6 +611,10 @@ class LobbyDashboard extends Component
 
     public function generateDemoVisitors(): void
     {
+        if (! $this->authorizeAdmin('dapat menjalankan simulasi data tamu')) {
+            return;
+        }
+
         $this->seedDefaultEmployees();
 
         $employees = Employee::all();
@@ -670,14 +716,28 @@ class LobbyDashboard extends Component
             return;
         }
 
-        // Cari visitor berdasarkan qr_code atau ID
-        $visitor = Visitor::where('qr_code', $code)
-            ->orWhere('id', ltrim($code, 'PASS-'))
-            ->orWhere('qr_code', 'like', "%{$code}%")
-            ->first();
+        $upperCode = strtoupper($code);
+        $numericId = Str::startsWith($upperCode, 'PASS-') ? Str::after($upperCode, 'PASS-') : $code;
+
+        // 1. Prioritaskan exact match qr_code
+        $visitor = Visitor::where('qr_code', $code)->first();
+
+        // 2. Jika tidak ada exact match, cari hanya tamu yang sedang INSIDE berdasarkan ID atau partial qr_code
+        if (! $visitor) {
+            $visitor = Visitor::where('status', 'INSIDE')
+                ->where(function ($q) use ($code, $numericId) {
+                    if (ctype_digit($numericId)) {
+                        $q->where('id', (int) $numericId)
+                            ->orWhere('qr_code', 'like', "%{$code}%");
+                    } else {
+                        $q->where('qr_code', 'like', "%{$code}%");
+                    }
+                })
+                ->first();
+        }
 
         if (! $visitor) {
-            $this->errorMessage = "Kode Pass '{$code}' tidak ditemukan di sistem.";
+            $this->errorMessage = "Kode Pass '{$code}' tidak ditemukan atau tamu sudah check-out.";
             $this->quickPassCode = '';
 
             return;
@@ -698,7 +758,7 @@ class LobbyDashboard extends Component
     {
         $visitor = Visitor::findOrFail($id);
         if ($visitor->id_card_image) {
-            $this->previewImageUrl = Storage::url($visitor->id_card_image);
+            $this->previewImageUrl = route('visitors.id-card', $visitor->id);
         }
     }
 
@@ -741,8 +801,12 @@ class LobbyDashboard extends Component
 
         $idCardPath = null;
         if ($request->hasFile('id_card_image')) {
-            $idCardPath = $request->file('id_card_image')->store('ktp_cards', 'public');
+            $idCardPath = $request->file('id_card_image')->store('ktp_cards', 'local');
         }
+
+        $isPreregistered = $request->boolean('is_preregistered');
+        $status = $isPreregistered ? 'SCHEDULED' : 'INSIDE';
+        $checkInTime = $isPreregistered ? null : $now;
 
         $visitor = Visitor::create([
             'name' => $request->name,
@@ -753,10 +817,12 @@ class LobbyDashboard extends Component
             'purpose' => $request->purpose,
             'keperluan' => $request->purpose,
             'qr_code' => $qrCodePass,
-            'status' => 'INSIDE',
-            'check_in_at' => $now,
-            'waktu_checkin' => $now,
+            'status' => $status,
+            'check_in_at' => $checkInTime,
+            'waktu_checkin' => $checkInTime,
+            'scheduled_at' => $isPreregistered && $request->filled('scheduled_at') ? Carbon::parse($request->scheduled_at) : null,
             'id_card_image' => $idCardPath,
+            'is_vip' => $request->boolean('is_vip'),
         ]);
 
         if ($employee && ! empty($employee->email)) {
@@ -813,10 +879,29 @@ class LobbyDashboard extends Component
         return redirect()->back()->with('success', $message);
     }
 
+    protected function baseVisitorQuery()
+    {
+        return Visitor::with('employee')
+            ->when($this->search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('nama_tamu', 'like', "%{$search}%")
+                        ->orWhere('instansi', 'like', "%{$search}%");
+                });
+            })
+            ->when($this->statusFilter === 'VIP', function ($query) {
+                $query->where('is_vip', true);
+            })
+            ->when($this->statusFilter !== 'ALL' && $this->statusFilter !== 'VIP', function ($query) {
+                $query->where('status', $this->statusFilter);
+            });
+    }
+
     public function updatedSelectAll($value): void
     {
         if ($value) {
-            $this->selectedVisitors = Visitor::where('status', 'INSIDE')
+            $this->selectedVisitors = $this->baseVisitorQuery()
+                ->where('status', 'INSIDE')
                 ->pluck('id')
                 ->map(fn ($id) => (string) $id)
                 ->toArray();
@@ -878,43 +963,136 @@ class LobbyDashboard extends Component
     public function toggleKioskMode(): void
     {
         $this->kioskMode = ! $this->kioskMode;
+        $this->showKioskCheckIn = false;
+        $this->showKioskExitModal = false;
+        $this->kioskExitPassword = '';
+        $this->kioskPassResult = null;
+    }
+
+    public function openKioskCheckIn(): void
+    {
+        $this->showKioskCheckIn = true;
+        $this->kioskPassResult = null;
+    }
+
+    public function closeKioskCheckIn(): void
+    {
+        $this->showKioskCheckIn = false;
+        $this->kioskPassResult = null;
+    }
+
+    public function saveKioskVisitor(): void
+    {
+        $this->validate([
+            'name' => 'required|string|max:255',
+            'instansi' => 'required|string|max:255',
+            'employee_id' => 'required|exists:employees,id',
+            'purpose' => 'required|string|max:255',
+        ]);
+
+        $employee = Employee::find($this->employee_id);
+        $now = now();
+        $qrCodePass = 'PASS-'.strtoupper(uniqid());
+
+        $visitor = Visitor::create([
+            'name' => $this->name,
+            'nama_tamu' => $this->name,
+            'instansi' => $this->instansi,
+            'employee_id' => $this->employee_id,
+            'host_tujuan' => $employee?->name,
+            'purpose' => $this->purpose,
+            'keperluan' => $this->purpose,
+            'qr_code' => $qrCodePass,
+            'status' => 'INSIDE',
+            'check_in_at' => $now,
+            'waktu_checkin' => $now,
+            'is_vip' => false,
+        ]);
+
+        if ($employee && ! empty($employee->email)) {
+            try {
+                Mail::to($employee->email)->send(new VisitorArrivedMail($visitor, $employee));
+            } catch (Throwable $e) {
+                Log::warning('Gagal mengirim email notifikasi ke host dari kiosk: '.$e->getMessage());
+            }
+        }
+
+        $this->reset(['name', 'instansi', 'employee_id', 'purpose']);
+        $this->kioskPassResult = $qrCodePass;
+        $this->dispatch('play-chime');
+    }
+
+    public function requestKioskExit(): void
+    {
+        $this->kioskExitPassword = '';
+        $this->resetErrorBag('kioskExitPassword');
+        $this->showKioskExitModal = true;
+    }
+
+    public function cancelKioskExit(): void
+    {
+        $this->showKioskExitModal = false;
+        $this->kioskExitPassword = '';
+        $this->resetErrorBag('kioskExitPassword');
+    }
+
+    public function confirmKioskExit(): void
+    {
+        $this->resetErrorBag('kioskExitPassword');
+
+        $user = Auth::user();
+        if ($user && ! Hash::check($this->kioskExitPassword, $user->password)) {
+            $this->addError('kioskExitPassword', 'Password petugas tidak sesuai. Akses keluar Kiosk ditolak.');
+
+            return;
+        }
+
+        $this->kioskMode = false;
+        $this->showKioskCheckIn = false;
+        $this->showKioskExitModal = false;
+        $this->kioskExitPassword = '';
     }
 
     public function render()
     {
-        $visitors = Visitor::with('employee')
-            ->when($this->search, function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
-                        ->orWhere('nama_tamu', 'like', "%{$search}%")
-                        ->orWhere('instansi', 'like', "%{$search}%");
-                });
-            })
-            ->when($this->statusFilter === 'VIP', function ($query) {
-                $query->where('is_vip', true);
-            })
-            ->when($this->statusFilter !== 'ALL' && $this->statusFilter !== 'VIP', function ($query) {
-                $query->where('status', $this->statusFilter);
-            })
+        $visitors = $this->baseVisitorQuery()
             ->latest()
             ->paginate(10);
 
         $employees = Employee::orderBy('name')->get();
 
-        $totalToday = Visitor::whereDate('created_at', today())->count();
-        $checkedOutToday = Visitor::whereDate('created_at', today())->where('status', 'CHECKED_OUT')->count();
+        $todayStart = today()->startOfDay()->toDateTimeString();
+        $todayEnd = today()->endOfDay()->toDateTimeString();
+        $monthStart = now()->startOfMonth()->toDateTimeString();
+        $monthEnd = now()->endOfMonth()->toDateTimeString();
+
+        $aggregates = Visitor::query()->selectRaw(
+            'COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as total_today,
+             COUNT(CASE WHEN created_at BETWEEN ? AND ? AND status = "CHECKED_OUT" THEN 1 END) as checked_out_today,
+             COUNT(CASE WHEN created_at BETWEEN ? AND ? THEN 1 END) as total_this_month,
+             COUNT(CASE WHEN status = "INSIDE" THEN 1 END) as inside_now,
+             COUNT(CASE WHEN status = "SCHEDULED" THEN 1 END) as scheduled,
+             COUNT(CASE WHEN status = "CHECKED_OUT" THEN 1 END) as checked_out_all,
+             COUNT(CASE WHEN is_vip = 1 AND status = "INSIDE" THEN 1 END) as vip_count,
+             COUNT(CASE WHEN is_vip = 1 THEN 1 END) as vip_all',
+            [$todayStart, $todayEnd, $todayStart, $todayEnd, $monthStart, $monthEnd]
+        )->first();
+
+        $totalToday = (int) ($aggregates->total_today ?? 0);
+        $checkedOutToday = (int) ($aggregates->checked_out_today ?? 0);
         $checkoutRate = $totalToday > 0 ? round(($checkedOutToday / $totalToday) * 100) : 100;
-        $totalThisMonth = Visitor::whereYear('created_at', now()->year)->whereMonth('created_at', now()->month)->count();
 
         $stats = [
             'total_today' => $totalToday,
-            'inside_now' => Visitor::where('status', 'INSIDE')->count(),
-            'scheduled' => Visitor::where('status', 'SCHEDULED')->count(),
+            'inside_now' => (int) ($aggregates->inside_now ?? 0),
+            'scheduled' => (int) ($aggregates->scheduled ?? 0),
             'checked_out_today' => $checkedOutToday,
-            'vip_count' => Visitor::where('is_vip', true)->where('status', 'INSIDE')->count(),
+            'checked_out_all' => (int) ($aggregates->checked_out_all ?? 0),
+            'vip_count' => (int) ($aggregates->vip_count ?? 0),
+            'vip_all' => (int) ($aggregates->vip_all ?? 0),
             'total_employees' => $employees->count(),
             'checkout_rate' => $checkoutRate,
-            'total_this_month' => $totalThisMonth,
+            'total_this_month' => (int) ($aggregates->total_this_month ?? 0),
         ];
 
         $evacuationVisitors = $this->showEvacuationModal

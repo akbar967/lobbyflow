@@ -60,6 +60,8 @@ class Login extends Component
 
     public function quickLogin(string $role)
     {
+        abort_unless(app()->environment('local', 'testing'), 403, 'Quick login hanya tersedia di environment pengembangan.');
+
         $targetEmail = $role === 'admin' ? 'admin@lobbyflow.com' : 'resepsionis@lobbyflow.com';
         $user = User::where('email', $targetEmail)->first();
 

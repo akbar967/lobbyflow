@@ -191,38 +191,40 @@
                     </button>
                 </form>
 
-                <!-- Divider -->
-                <div class="relative my-6">
-                    <div class="absolute inset-0 flex items-center">
-                        <div class="w-full border-t border-slate-200"></div>
+                @if(app()->environment('local', 'testing'))
+                    <!-- Divider -->
+                    <div class="relative my-6">
+                        <div class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-slate-200"></div>
+                        </div>
+                        <div class="relative flex justify-center text-[10px] uppercase">
+                            <span class="bg-white px-3 text-slate-400 font-bold tracking-widest">Akses Cepat Pengujian (2 User)</span>
+                        </div>
                     </div>
-                    <div class="relative flex justify-center text-[10px] uppercase">
-                        <span class="bg-white px-3 text-slate-400 font-bold tracking-widest">Akses Cepat Pengujian (2 User)</span>
+
+                    <!-- Quick Login Role Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <a href="{{ route('login.quick', 'admin') }}" wire:click.prevent="quickLogin('admin')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50 via-indigo-50/70 to-white hover:border-purple-400 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
+                                👑
+                            </div>
+                            <div class="text-left min-w-0">
+                                <span class="block text-xs font-extrabold text-purple-950 truncate">Masuk sbg Admin</span>
+                                <span class="block text-[10px] text-purple-600 font-semibold mt-0.5 truncate">Akses Laporan &amp; AI</span>
+                            </div>
+                        </a>
+
+                        <a href="{{ route('login.quick', 'receptionist') }}" wire:click.prevent="quickLogin('receptionist')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-blue-50/40 to-white hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
+                                🛎️
+                            </div>
+                            <div class="text-left min-w-0">
+                                <span class="block text-xs font-extrabold text-slate-900 truncate">Masuk sbg Resepsionis</span>
+                                <span class="block text-[10px] text-slate-500 font-semibold mt-0.5 truncate">Operasional Tamu</span>
+                            </div>
+                        </a>
                     </div>
-                </div>
-
-                <!-- Quick Login Role Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <a href="{{ route('login.quick', 'admin') }}" wire:click.prevent="quickLogin('admin')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-purple-200/90 bg-gradient-to-br from-purple-50 via-indigo-50/70 to-white hover:border-purple-400 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
-                        <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
-                            👑
-                        </div>
-                        <div class="text-left min-w-0">
-                            <span class="block text-xs font-extrabold text-purple-950 truncate">Masuk sbg Admin</span>
-                            <span class="block text-[10px] text-purple-600 font-semibold mt-0.5 truncate">Akses Laporan &amp; AI</span>
-                        </div>
-                    </a>
-
-                    <a href="{{ route('login.quick', 'receptionist') }}" wire:click.prevent="quickLogin('receptionist')" class="relative overflow-hidden flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-blue-50/40 to-white hover:border-indigo-300 hover:shadow-md hover:-translate-y-0.5 transition-all group cursor-pointer">
-                        <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center text-lg shadow-sm group-hover:scale-105 transition">
-                            🛎️
-                        </div>
-                        <div class="text-left min-w-0">
-                            <span class="block text-xs font-extrabold text-slate-900 truncate">Masuk sbg Resepsionis</span>
-                            <span class="block text-[10px] text-slate-500 font-semibold mt-0.5 truncate">Operasional Tamu</span>
-                        </div>
-                    </a>
-                </div>
+                @endif
             </div>
 
             <div class="mt-7 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">

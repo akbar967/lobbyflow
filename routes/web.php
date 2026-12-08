@@ -5,15 +5,17 @@ use App\Livewire\LobbyDashboard;
 use App\Livewire\Login;
 use App\Livewire\ReportDashboard;
 use App\Livewire\VisitorBadge;
+use App\Models\Visitor;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // Autentikasi (Livewire Login & Quick Access)
 Route::get('/login', Login::class)->name('login');
-Route::post('/login', [Login::class, 'handleLoginPost'])->name('login.post');
+Route::post('/login', [Login::class, 'handleLoginPost'])
+    ->middleware('throttle:10,1')
+    ->name('login.post');
 if (app()->environment('local', 'testing')) {
     Route::match(['get', 'post'], '/login/quick/{role}', [Login::class, 'handleQuickLogin'])->name('login.quick');
-} else {
-    Route::post('/login/quick/{role}', [Login::class, 'handleQuickLogin'])->name('login.quick');
 }
 Route::post('/logout', [Login::class, 'handleLogout'])->name('logout');
 
@@ -21,8 +23,24 @@ Route::post('/logout', [Login::class, 'handleLogout'])->name('logout');
 Route::middleware(['auth'])->group(function () {
     Route::get('/', LobbyDashboard::class)->name('visitors.index');
     Route::post('/visitors', [LobbyDashboard::class, 'handleStore'])->name('visitors.store');
-    Route::patch('/visitors/{id}/checkout', [LobbyDashboard::class, 'handleCheckout'])->name('visitors.checkout');
-    Route::get('/visitors/{id}/badge', VisitorBadge::class)->name('visitors.badge');
+    Route::patch('/visitors/{id}/checkout', [LobbyDashboard::class, 'handleCheckout'])
+        ->whereNumber('id')
+        ->name('visitors.checkout');
+    Route::get('/visitors/{id}/badge', VisitorBadge::class)
+        ->whereNumber('id')
+        ->name('visitors.badge');
+    Route::get('/visitors/{id}/id-card', function (int $id) {
+        $visitor = Visitor::findOrFail($id);
+        abort_unless($visitor->id_card_image, 404);
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($visitor->id_card_image)) {
+                return response()->file(Storage::disk($disk)->path($visitor->id_card_image));
+            }
+        }
+
+        abort(404);
+    })->whereNumber('id')->name('visitors.id-card');
 
     // Halaman Khusus Laporan & Analitik AI (HANYA UNTUK ADMIN - Livewire Full-Page)
     Route::middleware([EnsureUserIsAdmin::class])->group(function () {
