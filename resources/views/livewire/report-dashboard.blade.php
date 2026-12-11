@@ -37,13 +37,13 @@
 
             <!-- Export Buttons -->
             <div class="flex items-center gap-2">
-                <a href="{{ route('reports.export.excel', ['month' => $selectedMonth]) }}" wire:click.prevent="exportExcel" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer">
+                <a href="{{ route('reports.export.excel', ['month' => $selectedMonth, 'department' => $selectedDepartment, 'start_date' => $startDate, 'end_date' => $endDate]) }}" wire:click.prevent="exportExcel" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition cursor-pointer">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     <span>Ekspor Excel (.csv)</span>
                 </a>
-                <a href="{{ route('reports.export.pdf', ['month' => $selectedMonth]) }}" target="_blank" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+                <a href="{{ route('reports.export.pdf', ['month' => $selectedMonth, 'department' => $selectedDepartment, 'start_date' => $startDate, 'end_date' => $endDate]) }}" target="_blank" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                     </svg>
@@ -53,14 +53,39 @@
         </div>
     </header>
 
-    <!-- Filter Periode Bulan -->
-    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-            <label class="text-sm font-medium text-gray-700">Pilih Periode Bulan:</label>
-            <input type="month" wire:model.live="selectedMonth" value="{{ $selectedMonth }}" class="p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+    <!-- Filter Periode Bulan, Rentang Tanggal Kustom & Departemen -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div class="flex items-center gap-2">
+                <label for="report-selected-month" class="text-xs sm:text-sm font-medium text-gray-700">Bulan:</label>
+                <input id="report-selected-month" type="month" wire:model.live="selectedMonth" value="{{ $selectedMonth }}" class="p-2 border rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="report-start-date" class="text-xs sm:text-sm font-medium text-gray-700">Dari:</label>
+                <input id="report-start-date" type="date" wire:model.live="startDate" class="p-2 border rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <label for="report-end-date" class="text-xs sm:text-sm font-medium text-gray-700">Sampai:</label>
+                <input id="report-end-date" type="date" wire:model.live="endDate" class="p-2 border rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                @if($isCustomRange)
+                    <button type="button" wire:click="resetDateRange" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">
+                        ✕ Reset Tanggal
+                    </button>
+                @endif
+            </div>
+            <div class="flex items-center gap-2">
+                <label for="report-selected-department" class="text-xs sm:text-sm font-medium text-gray-700">Departemen:</label>
+                <select id="report-selected-department" wire:model.live="selectedDepartment" class="p-2 border rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="ALL">Semua Departemen</option>
+                    @foreach($departments as $dept)
+                        <option value="{{ $dept }}">{{ $dept }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
         <div class="text-xs text-gray-500">
-            Menampilkan data untuk periode: <span class="font-bold text-gray-800">{{ \Carbon\Carbon::parse($selectedMonth . '-01')->format('F Y') }}</span>
+            Menampilkan data untuk periode: <span class="font-bold text-gray-800">{{ $periodLabel }}</span>
+            @if($selectedDepartment !== 'ALL')
+                &bull; Departemen: <span class="font-bold text-indigo-700">{{ $selectedDepartment }}</span>
+            @endif
         </div>
     </div>
 

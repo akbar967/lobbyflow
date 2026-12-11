@@ -18,7 +18,9 @@ class GeminiService
     public function generateExecutiveSummary(array $stats, string $month): array
     {
         $apiKey = config('services.google.gemini_key');
-        $monthName = Carbon::parse($month.'-01')->format('F Y');
+        $monthName = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)
+            ? Carbon::parse($month.'-01')->format('F Y')
+            : $month;
 
         if ($apiKey) {
             try {

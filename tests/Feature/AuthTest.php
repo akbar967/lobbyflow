@@ -85,3 +85,18 @@ test('logout terminates user session and redirects to login page', function () {
     $response->assertRedirect(route('login'));
     $this->assertGuest();
 });
+
+test('gmail modal login cannot hijack an existing admin account', function () {
+    User::factory()->admin()->create([
+        'email' => 'boss.admin@gmail.com',
+        'password' => bcrypt('super-secret'),
+    ]);
+
+    Livewire::test(Login::class)
+        ->call('openGmailModal')
+        ->set('gmailAddress', 'boss.admin@gmail.com')
+        ->call('loginWithGmail')
+        ->assertHasErrors(['gmailAddress']);
+
+    $this->assertGuest();
+});

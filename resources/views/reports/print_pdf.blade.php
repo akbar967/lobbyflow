@@ -61,7 +61,12 @@
                 <p class="text-xs text-gray-600 mt-0.5">Sistem Manajemen & Pemantauan Resepsionis Terpadu</p>
             </div>
             <div class="text-right text-xs text-gray-600">
-                <p><span class="font-bold">Periode Laporan:</span> {{ \Carbon\Carbon::parse($selectedMonth . '-01')->format('F Y') }}</p>
+                @php
+                    $formattedPeriod = (isset($periodLabel) && ! preg_match('/^\d{4}-\d{2}$/', $periodLabel))
+                        ? $periodLabel
+                        : \Carbon\Carbon::parse($selectedMonth . '-01')->format('F Y');
+                @endphp
+                <p><span class="font-bold">Periode Laporan:</span> {{ $formattedPeriod }}</p>
                 <p><span class="font-bold">Tanggal Cetak:</span> {{ now()->format('d/m/Y H:i') }} WIB</p>
             </div>
         </div>

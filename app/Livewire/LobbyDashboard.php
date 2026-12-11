@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Mail\VisitorArrivedMail;
 use App\Models\Employee;
+use App\Models\Setting;
 use App\Models\Visitor;
 use App\Services\OcrService;
 use Carbon\Carbon;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -96,6 +98,29 @@ class LobbyDashboard extends Component
 
     public string $new_emp_email = '';
 
+    public string $new_emp_phone = '';
+
+    public ?int $editingEmployeeId = null;
+
+    public string $edit_emp_name = '';
+
+    public string $edit_emp_department = '';
+
+    public string $edit_emp_email = '';
+
+    public string $edit_emp_phone = '';
+
+    // Properti Kredensial Wi-Fi Tamu (Persisten)
+    public string $wifiSsid = 'LobbyFlow-Guest';
+
+    public string $wifiPassword = 'Tamu2026!';
+
+    public bool $isEditingWifi = false;
+
+    public string $editWifiSsid = '';
+
+    public string $editWifiPassword = '';
+
     // Properti Preview KTP
     public ?string $previewImageUrl = null;
 
@@ -129,7 +154,12 @@ class LobbyDashboard extends Component
     public function mount(): void
     {
         $this->search = (string) request()->query('search', '');
-        $this->announcement = (string) Cache::get('lobby_announcement', $this->announcement);
+        $this->announcement = (string) Setting::getValue(
+            'lobby_announcement',
+            Cache::get('lobby_announcement', $this->announcement)
+        );
+        $this->wifiSsid = (string) Setting::getValue('wifi_ssid', $this->wifiSsid);
+        $this->wifiPassword = (string) Setting::getValue('wifi_password', $this->wifiPassword);
     }
 
     public function updatingSearch(): void
@@ -160,7 +190,7 @@ class LobbyDashboard extends Component
             'instansi' => 'required|string|max:255',
             'employee_id' => 'required|exists:employees,id',
             'purpose' => 'required|string|max:255',
-            'id_card_image' => 'nullable|image|max:3072',
+            'id_card_image' => 'nullable|image|max:2048',
             'scheduled_at' => 'nullable|date',
             'agreement' => 'accepted',
         ];
@@ -173,6 +203,9 @@ class LobbyDashboard extends Component
         'purpose.required' => 'Keperluan kunjungan wajib diisi.',
         'scheduled_at.date' => 'Format tanggal dan jam jadwal janji temu tidak valid.',
         'agreement.accepted' => 'Tamu wajib menyetujui Tata Tertib Keamanan Gedung.',
+        'id_card_image.uploaded' => 'Foto KTP gagal diunggah. Pastikan ukuran file maksimal 2 MB.',
+        'id_card_image.image' => 'File yang diunggah harus berupa gambar (JPG, PNG, WEBP).',
+        'id_card_image.max' => 'Ukuran foto KTP maksimal 2 MB.',
     ];
 
     /**
@@ -181,6 +214,12 @@ class LobbyDashboard extends Component
     public function updatedIdCardImage(): void
     {
         $this->scanOcr();
+    }
+
+    public function removeIdCardImage(): void
+    {
+        $this->id_card_image = null;
+        $this->resetErrorBag('id_card_image');
     }
 
     public function scanOcr(): void
@@ -227,14 +266,18 @@ class LobbyDashboard extends Component
         $checkInTime = $this->is_preregistered ? null : $now;
         $scheduledTime = $this->is_preregistered ? ($this->scheduled_at ? Carbon::parse($this->scheduled_at) : now()->addDay()) : null;
 
+        $name = trim($this->name);
+        $instansi = trim($this->instansi);
+        $purpose = trim($this->purpose);
+
         $visitor = Visitor::create([
-            'name' => $this->name,
-            'nama_tamu' => $this->name,
-            'instansi' => $this->instansi,
+            'name' => $name,
+            'nama_tamu' => $name,
+            'instansi' => $instansi,
             'employee_id' => $this->employee_id,
             'host_tujuan' => $hostName,
-            'purpose' => $this->purpose,
-            'keperluan' => $this->purpose,
+            'purpose' => $purpose,
+            'keperluan' => $purpose,
             'qr_code' => $qrCodePass,
             'status' => $status,
             'check_in_at' => $checkInTime,
@@ -264,6 +307,13 @@ class LobbyDashboard extends Component
     public function confirmArrival(int $id): void
     {
         $visitor = Visitor::findOrFail($id);
+
+        if ($visitor->status !== 'SCHEDULED') {
+            $this->errorMessage = "Tamu {$visitor->name} tidak berstatus Terjadwal (status saat ini: {$visitor->status}).";
+
+            return;
+        }
+
         $now = now();
 
         $visitor->update([
@@ -400,6 +450,15 @@ class LobbyDashboard extends Component
 
         $visitor = Visitor::findOrFail($id);
         $name = $visitor->name;
+
+        if ($visitor->id_card_image) {
+            foreach (['local', 'public'] as $disk) {
+                if (Storage::disk($disk)->exists($visitor->id_card_image)) {
+                    Storage::disk($disk)->delete($visitor->id_card_image);
+                }
+            }
+        }
+
         $visitor->delete();
         $this->successMessage = "Data kunjungan tamu {$name} berhasil dibatalkan/dihapus oleh Administrator.";
     }
@@ -414,17 +473,67 @@ class LobbyDashboard extends Component
             'new_emp_name' => 'required|string|max:255',
             'new_emp_department' => 'required|string|max:255',
             'new_emp_email' => 'required|email|unique:employees,email',
+            'new_emp_phone' => 'nullable|string|max:30',
         ]);
 
         $emp = Employee::create([
             'name' => $this->new_emp_name,
             'department' => $this->new_emp_department,
             'email' => $this->new_emp_email,
+            'phone' => trim($this->new_emp_phone) !== '' ? trim($this->new_emp_phone) : null,
         ]);
 
         $this->employee_id = $emp->id;
-        $this->reset(['new_emp_name', 'new_emp_department', 'new_emp_email', 'showEmployeeModal']);
+        $this->reset(['new_emp_name', 'new_emp_department', 'new_emp_email', 'new_emp_phone', 'showEmployeeModal']);
         $this->successMessage = "Pegawai {$emp->name} berhasil ditambahkan!";
+    }
+
+    public function editEmployee(int $id): void
+    {
+        if (! $this->authorizeAdmin('dapat mengubah data master pegawai')) {
+            return;
+        }
+
+        $employee = Employee::findOrFail($id);
+        $this->editingEmployeeId = $employee->id;
+        $this->edit_emp_name = $employee->name;
+        $this->edit_emp_department = $employee->department;
+        $this->edit_emp_email = $employee->email ?? '';
+        $this->edit_emp_phone = $employee->phone ?? '';
+    }
+
+    public function updateEmployee(): void
+    {
+        if (! $this->authorizeAdmin('dapat mengubah data master pegawai')) {
+            return;
+        }
+
+        if (! $this->editingEmployeeId) {
+            return;
+        }
+
+        $this->validate([
+            'edit_emp_name' => 'required|string|max:255',
+            'edit_emp_department' => 'required|string|max:255',
+            'edit_emp_email' => 'required|email|unique:employees,email,'.$this->editingEmployeeId,
+            'edit_emp_phone' => 'nullable|string|max:30',
+        ]);
+
+        $employee = Employee::findOrFail($this->editingEmployeeId);
+        $employee->update([
+            'name' => $this->edit_emp_name,
+            'department' => $this->edit_emp_department,
+            'email' => $this->edit_emp_email,
+            'phone' => trim($this->edit_emp_phone) !== '' ? trim($this->edit_emp_phone) : null,
+        ]);
+
+        $this->reset(['editingEmployeeId', 'edit_emp_name', 'edit_emp_department', 'edit_emp_email', 'edit_emp_phone']);
+        $this->successMessage = "Data pegawai {$employee->name} berhasil diperbarui!";
+    }
+
+    public function cancelEditEmployee(): void
+    {
+        $this->reset(['editingEmployeeId', 'edit_emp_name', 'edit_emp_department', 'edit_emp_email', 'edit_emp_phone']);
     }
 
     public function seedDefaultEmployees(): void
@@ -454,6 +563,14 @@ class LobbyDashboard extends Component
         $employee = Employee::findOrFail($id);
         $name = $employee->name;
         $employee->delete();
+
+        if ($this->employee_id === $id) {
+            $this->employee_id = null;
+        }
+        if ($this->editingEmployeeId === $id) {
+            $this->cancelEditEmployee();
+        }
+
         $this->successMessage = "Pegawai {$name} berhasil dihapus dari master data.";
     }
 
@@ -476,15 +593,21 @@ class LobbyDashboard extends Component
             $text = "Halo *{$hostName}*,\n\nTamu Anda *{$guestName}* dari *{$guestCompany}* telah tiba di Meja Resepsionis Lobi Gedung.\n\nKeperluan: {$purpose}\nKode Pass: {$pass}\n\nMohon dapat segera menemui tamu di lobi. Terima kasih! (LobbyFlow Enterprise)";
         }
 
+        $rawPhone = preg_replace('/\D+/', '', (string) ($visitor->employee?->phone ?? ''));
+        if ($rawPhone !== '' && str_starts_with($rawPhone, '0')) {
+            $rawPhone = '62'.substr($rawPhone, 1);
+        }
+
         $this->whatsAppData = [
             'visitor_id' => $visitor->id,
             'name' => $guestName,
             'host' => $hostName,
+            'phone' => $visitor->employee?->phone,
             'instansi' => $guestCompany,
             'purpose' => $purpose,
             'pass' => $pass,
             'message' => $text,
-            'link' => 'https://wa.me/?text='.urlencode($text),
+            'link' => 'https://wa.me/'.($rawPhone !== '' ? $rawPhone : '').'?text='.urlencode($text),
         ];
 
         $this->showWhatsAppModal = true;
@@ -584,6 +707,10 @@ class LobbyDashboard extends Component
 
     public function editAnnouncement(): void
     {
+        if (! $this->authorizeAdmin('dapat mengubah pengumuman lobi')) {
+            return;
+        }
+
         $this->newAnnouncement = $this->announcement;
         $this->isEditingAnnouncement = true;
     }
@@ -598,6 +725,7 @@ class LobbyDashboard extends Component
 
         if (trim($this->newAnnouncement) !== '') {
             $this->announcement = trim($this->newAnnouncement);
+            Setting::setValue('lobby_announcement', $this->announcement);
             Cache::forever('lobby_announcement', $this->announcement);
             $this->successMessage = 'Pengumuman lobi berhasil diperbarui dan disimpan!';
         }
@@ -709,6 +837,7 @@ class LobbyDashboard extends Component
 
     public function quickCheckout(): void
     {
+        $this->errorMessage = null;
         $code = trim($this->quickPassCode);
         if (empty($code)) {
             $this->errorMessage = 'Silakan masukkan atau scan Kode Pass Tamu terlebih dahulu.';
@@ -719,8 +848,10 @@ class LobbyDashboard extends Component
         $upperCode = strtoupper($code);
         $numericId = Str::startsWith($upperCode, 'PASS-') ? Str::after($upperCode, 'PASS-') : $code;
 
-        // 1. Prioritaskan exact match qr_code
-        $visitor = Visitor::where('qr_code', $code)->first();
+        // 1. Prioritaskan exact match qr_code (case-insensitive untuk input manual)
+        $visitor = Visitor::where('qr_code', $code)
+            ->orWhere('qr_code', $upperCode)
+            ->first();
 
         // 2. Jika tidak ada exact match, cari hanya tamu yang sedang INSIDE berdasarkan ID atau partial qr_code
         if (! $visitor) {
@@ -752,6 +883,7 @@ class LobbyDashboard extends Component
 
         $this->checkout($visitor->id);
         $this->quickPassCode = '';
+        $this->showCameraModal = false;
     }
 
     public function previewIdCard(int $id): void
@@ -942,16 +1074,56 @@ class LobbyDashboard extends Component
 
     public function openWifiModal(): void
     {
+        $this->isEditingWifi = false;
         $this->showWifiModal = true;
     }
 
     public function closeWifiModal(): void
     {
+        $this->isEditingWifi = false;
         $this->showWifiModal = false;
+    }
+
+    public function editWifi(): void
+    {
+        if (! $this->authorizeAdmin('dapat mengubah kredensial Wi-Fi tamu')) {
+            return;
+        }
+
+        $this->editWifiSsid = $this->wifiSsid;
+        $this->editWifiPassword = $this->wifiPassword;
+        $this->isEditingWifi = true;
+    }
+
+    public function saveWifi(): void
+    {
+        if (! $this->authorizeAdmin('dapat mengubah kredensial Wi-Fi tamu')) {
+            $this->isEditingWifi = false;
+
+            return;
+        }
+
+        $this->validate([
+            'editWifiSsid' => 'required|string|max:64',
+            'editWifiPassword' => 'required|string|max:64',
+        ]);
+
+        $this->wifiSsid = trim($this->editWifiSsid);
+        $this->wifiPassword = trim($this->editWifiPassword);
+        Setting::setValue('wifi_ssid', $this->wifiSsid);
+        Setting::setValue('wifi_password', $this->wifiPassword);
+        $this->isEditingWifi = false;
+        $this->successMessage = 'Kredensial Wi-Fi tamu berhasil diperbarui!';
+    }
+
+    public function cancelEditWifi(): void
+    {
+        $this->isEditingWifi = false;
     }
 
     public function openCameraModal(): void
     {
+        $this->errorMessage = null;
         $this->showCameraModal = true;
     }
 
@@ -1041,7 +1213,7 @@ class LobbyDashboard extends Component
         $this->resetErrorBag('kioskExitPassword');
 
         $user = Auth::user();
-        if ($user && ! Hash::check($this->kioskExitPassword, $user->password)) {
+        if (! $user || ! Hash::check($this->kioskExitPassword, $user->password)) {
             $this->addError('kioskExitPassword', 'Password petugas tidak sesuai. Akses keluar Kiosk ditolak.');
 
             return;

@@ -745,3 +745,94 @@ test('kiosk mode isolates guest self-check-in and requires staff password to exi
         'status' => 'INSIDE',
     ]);
 });
+
+test('admin can edit employee with whatsapp phone and openWhatsAppModal uses host phone number', function () {
+    $admin = User::factory()->admin()->create();
+    $employee = Employee::create([
+        'name' => 'Siti Lama',
+        'department' => 'Finance',
+        'email' => 'siti.lama@company.com',
+        'phone' => null,
+    ]);
+
+    $visitor = Visitor::create([
+        'name' => 'Tamu Finance',
+        'instansi' => 'PT Klien',
+        'employee_id' => $employee->id,
+        'purpose' => 'Audit',
+        'status' => 'INSIDE',
+        'check_in_at' => now(),
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(LobbyDashboard::class)
+        ->call('editEmployee', $employee->id)
+        ->set('edit_emp_name', 'Siti Baru')
+        ->set('edit_emp_department', 'Finance & Tax')
+        ->set('edit_emp_email', 'siti.baru@company.com')
+        ->set('edit_emp_phone', '081234567890')
+        ->call('updateEmployee')
+        ->assertHasNoErrors()
+        ->assertSee('Data pegawai Siti Baru berhasil diperbarui!')
+        ->call('openWhatsAppModal', $visitor->id)
+        ->assertSet('showWhatsAppModal', true);
+
+    expect($employee->fresh()->phone)->toBe('081234567890');
+
+    $component = Livewire::test(LobbyDashboard::class)
+        ->call('openWhatsAppModal', $visitor->id);
+    expect($component->get('whatsAppData')['link'])->toStartWith('https://wa.me/6281234567890?text=');
+});
+
+test('admin can persist guest wifi credentials in settings while receptionist is blocked', function () {
+    $admin = User::factory()->admin()->create();
+    $receptionist = User::factory()->receptionist()->create();
+
+    $this->actingAs($receptionist);
+    Livewire::test(LobbyDashboard::class)
+        ->call('editWifi')
+        ->assertSee('Akses Terbatas: Hanya Administrator');
+
+    $this->actingAs($admin);
+    Livewire::test(LobbyDashboard::class)
+        ->call('editWifi')
+        ->set('editWifiSsid', 'LobbyFlow-VIP')
+        ->set('editWifiPassword', 'Rahasia2026!')
+        ->call('saveWifi')
+        ->assertHasNoErrors()
+        ->assertSet('wifiSsid', 'LobbyFlow-VIP')
+        ->assertSet('wifiPassword', 'Rahasia2026!');
+
+    // Reload component and verify persistence
+    Livewire::test(LobbyDashboard::class)
+        ->assertSet('wifiSsid', 'LobbyFlow-VIP')
+        ->assertSet('wifiPassword', 'Rahasia2026!');
+});
+
+test('confirmArrival rejects non-scheduled visitors and quickCheckout matches pass case-insensitively', function () {
+    $employee = Employee::create([
+        'name' => 'Host Test',
+        'department' => 'Ops',
+        'email' => 'host.test@company.com',
+    ]);
+
+    $visitor = Visitor::create([
+        'name' => 'Tamu Case',
+        'instansi' => 'PT Uji',
+        'employee_id' => $employee->id,
+        'purpose' => 'Meeting',
+        'qr_code' => 'PASS-CASE123',
+        'status' => 'INSIDE',
+        'check_in_at' => now()->subMinutes(10),
+    ]);
+
+    Livewire::test(LobbyDashboard::class)
+        ->call('confirmArrival', $visitor->id)
+        ->assertSee('tidak berstatus Terjadwal')
+        ->set('quickPassCode', 'pass-case123')
+        ->call('quickCheckout')
+        ->assertHasNoErrors();
+
+    expect($visitor->fresh()->status)->toBe('CHECKED_OUT');
+});

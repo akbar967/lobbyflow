@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\ReportDashboard;
 use App\Models\Employee;
 use App\Models\User;
 use App\Models\Visitor;
@@ -130,4 +131,109 @@ test('report dashboard handles invalid month query parameter gracefully without 
 
     $response->assertStatus(200);
     $response->assertSee('Laporan & Analisis Kunjungan Tamu', false);
+});
+
+test('report dashboard can filter visitors by host department', function () {
+    $admin = User::factory()->admin()->create();
+
+    $itEmployee = Employee::create([
+        'name' => 'Andi IT',
+        'department' => 'IT Engineering',
+        'email' => 'andi.it@company.com',
+    ]);
+    $hrEmployee = Employee::create([
+        'name' => 'Budi HR',
+        'department' => 'Human Resources',
+        'email' => 'budi.hr@company.com',
+    ]);
+
+    Visitor::create([
+        'name' => 'Tamu Divisi IT',
+        'instansi' => 'PT Cloud',
+        'employee_id' => $itEmployee->id,
+        'purpose' => 'Server Setup',
+        'status' => 'INSIDE',
+        'created_at' => now(),
+    ]);
+
+    Visitor::create([
+        'name' => 'Tamu Divisi HR',
+        'instansi' => 'PT Rekrut',
+        'employee_id' => $hrEmployee->id,
+        'purpose' => 'Interview',
+        'status' => 'INSIDE',
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($admin);
+
+    Livewire::test(ReportDashboard::class)
+        ->set('selectedDepartment', 'IT Engineering')
+        ->assertSee('Tamu Divisi IT')
+        ->assertDontSee('Tamu Divisi HR');
+
+    $pdfResponse = $this->actingAs($admin)->get(route('reports.export.pdf', [
+        'month' => now()->format('Y-m'),
+        'department' => 'IT Engineering',
+    ]));
+    $pdfResponse->assertStatus(200)
+        ->assertSee('Tamu Divisi IT')
+        ->assertDontSee('Tamu Divisi HR');
+});
+
+test('report dashboard supports custom date range filtering and reset across table, pdf, and csv', function () {
+    $admin = User::factory()->admin()->create();
+
+    $employee = Employee::create([
+        'name' => 'Host Range',
+        'department' => 'Ops',
+        'email' => 'host.range@company.com',
+    ]);
+
+    $insideRangeVisitor = Visitor::create([
+        'name' => 'Tamu Minggu Ini',
+        'instansi' => 'PT Dalam Rentang',
+        'employee_id' => $employee->id,
+        'purpose' => 'Meeting',
+        'status' => 'INSIDE',
+    ]);
+    $insideRangeVisitor->forceFill(['created_at' => now()->subDays(2)])->save();
+
+    $outsideRangeVisitor = Visitor::create([
+        'name' => 'Tamu Bulan Lalu',
+        'instansi' => 'PT Luar Rentang',
+        'employee_id' => $employee->id,
+        'purpose' => 'Audit',
+        'status' => 'CHECKED_OUT',
+    ]);
+    $outsideRangeVisitor->forceFill(['created_at' => now()->subDays(20)])->save();
+
+    $start = now()->subDays(5)->format('Y-m-d');
+    $end = now()->format('Y-m-d');
+
+    $this->actingAs($admin);
+
+    Livewire::test(ReportDashboard::class)
+        ->set('startDate', $start)
+        ->set('endDate', $end)
+        ->assertSee('Tamu Minggu Ini')
+        ->assertDontSee('Tamu Bulan Lalu')
+        ->assertSee('Reset Tanggal')
+        ->call('resetDateRange')
+        ->assertSet('startDate', null)
+        ->assertSet('endDate', null);
+
+    $pdfResponse = $this->get(route('reports.export.pdf', [
+        'start_date' => $start,
+        'end_date' => $end,
+    ]));
+    $pdfResponse->assertStatus(200)
+        ->assertSee('Tamu Minggu Ini')
+        ->assertDontSee('Tamu Bulan Lalu');
+
+    $csvResponse = $this->get(route('reports.export.excel', [
+        'start_date' => $start,
+        'end_date' => $end,
+    ]));
+    $csvResponse->assertStatus(200);
 });

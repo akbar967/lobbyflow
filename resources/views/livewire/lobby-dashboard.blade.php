@@ -18,73 +18,21 @@
                 @endif
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <!-- User Profile & Role Info -->
-            @auth
-                <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-gray-200 shadow-sm text-xs">
-                    <div class="w-6 h-6 rounded-full {{ Auth::user()->role === 'admin' ? 'bg-purple-600' : 'bg-indigo-600' }} text-white flex items-center justify-center font-bold text-[10px]">
-                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-                    </div>
-                    <div>
-                        <span class="font-semibold text-gray-800">{{ Auth::user()->name }}</span>
-                        @if(Auth::user()->role === 'admin')
-                            <span class="ml-1 bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase">Admin</span>
-                        @else
-                            <span class="ml-1 bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase">Resepsionis</span>
-                        @endif
-                    </div>
-                    <form method="POST" action="{{ route('logout') }}" class="inline ml-2 pl-2 border-l border-gray-200">
-                        @csrf
-                        <button type="submit" wire:click="logout" class="text-rose-600 hover:text-rose-800 font-medium transition" title="Keluar dari sistem">
-                            Keluar
-                        </button>
-                    </form>
-                </div>
-            @endauth
-
-            <!-- Role-Gated Report Link -->
-            @if(Auth::user()?->role === 'admin')
-                <a href="{{ route('reports.index') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-3.5 py-1.5 rounded-full transition shadow-sm">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                    <span>📊 Laporan & Ekspor</span>
-                </a>
-            @else
-                <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-gray-100 text-gray-400 border border-gray-200 px-3.5 py-1.5 rounded-full cursor-not-allowed" title="Menu Laporan hanya dapat diakses oleh akun Admin">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                    <span>Laporan (Khusus Admin)</span>
-                </span>
-            @endif
-
+        <div class="flex flex-wrap items-center gap-2.5">
             <!-- Live Clock & Office Hours Widget -->
-            <div class="hidden lg:flex items-center gap-2.5 bg-white px-3 py-1.5 rounded-xl border border-gray-200 shadow-sm text-xs">
+            <div class="hidden xl:flex items-center gap-2.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
                 <span class="text-base">🕒</span>
                 <div class="text-left">
-                    <div id="live-clock" class="font-mono font-bold text-gray-800 text-xs">--:--:-- WIB</div>
+                    <div id="live-clock" class="font-mono font-bold text-slate-800 text-xs">--:--:-- WIB</div>
                     <span class="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Lobi Beroperasi (Buka)
+                        Lobi Beroperasi
                     </span>
                 </div>
             </div>
 
-            <!-- Akses Wi-Fi Tamu -->
-            <button type="button" wire:click="openWifiModal" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-full transition shadow-sm" title="Lihat Informasi & QR Akses Wi-Fi Tamu">
-                <span>📶</span>
-                <span class="hidden sm:inline">Wi-Fi Tamu</span>
-            </button>
-
-            <!-- Mode Kiosk Tamu Mandiri -->
-            <button type="button" wire:click="toggleKioskMode" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full transition shadow-sm" title="Masuk ke Mode Kiosk Tablet Tamu Mandiri">
-                <span>🖥️</span>
-                <span class="hidden sm:inline">Mode Kiosk</span>
-            </button>
-
             <!-- Suara Lobi Chime Toggle -->
-            <button type="button" onclick="toggleLobbyAudio()" id="audio-toggle-btn" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-gray-50 text-gray-700 border border-gray-200 px-3 py-1.5 rounded-full transition shadow-sm" title="Aktifkan / Bisukan Nada Dering Notifikasi Lobi">
+            <button type="button" onclick="toggleLobbyAudio()" id="audio-toggle-btn" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full transition shadow-sm" title="Aktifkan / Bisukan Nada Dering Notifikasi Lobi">
                 <span id="audio-icon">🔔</span>
                 <span id="audio-label" class="hidden sm:inline">Suara Lobi: On</span>
             </button>
@@ -95,10 +43,45 @@
                 <span>Evakuasi (K3)</span>
             </button>
 
-            <span class="text-sm bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full font-medium flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-                Live Monitoring
-            </span>
+            <!-- Role-Gated Report Link -->
+            @if(Auth::user()?->role === 'admin')
+                <a href="{{ route('reports.index') }}" class="inline-flex items-center gap-1.5 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-1.5 rounded-full transition shadow-sm">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span>Laporan &amp; Ekspor</span>
+                </a>
+            @else
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-slate-100 text-slate-400 border border-slate-200 px-3 py-1.5 rounded-full cursor-not-allowed" title="Menu Laporan hanya dapat diakses oleh akun Admin">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span class="hidden sm:inline">Laporan (Khusus Admin)</span>
+                </span>
+            @endif
+
+            <!-- User Profile & Role Info -->
+            @auth
+                <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200 shadow-sm text-xs">
+                    <div class="w-6 h-6 rounded-full {{ Auth::user()->role === 'admin' ? 'bg-purple-600' : 'bg-indigo-600' }} text-white flex items-center justify-center font-bold text-[10px]">
+                        {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-semibold text-slate-800 max-w-28 truncate">{{ Auth::user()->name }}</span>
+                        @if(Auth::user()->role === 'admin')
+                            <span class="bg-purple-100 text-purple-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase">Admin</span>
+                        @else
+                            <span class="bg-emerald-100 text-emerald-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase">Resepsionis</span>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}" class="inline ml-1 pl-2 border-l border-slate-200">
+                        @csrf
+                        <button type="submit" wire:click.prevent="logout" class="text-rose-600 hover:text-rose-800 font-semibold transition" title="Keluar dari sistem">
+                            Keluar
+                        </button>
+                    </form>
+                </div>
+            @endauth
         </div>
     </header>
 
@@ -287,14 +270,14 @@
             <!-- 8 Interactive Receptionist Feature Action Cards -->
             <div class="p-4 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 bg-slate-50/60">
                 <!-- 1. Smart Scan OCR -->
-                <button type="button" wire:click="simulateAiScan" class="p-2.5 bg-white hover:bg-purple-50/60 rounded-xl border border-gray-200 hover:border-purple-300 text-left transition shadow-sm group hover:-translate-y-0.5 transform duration-150">
+                <button type="button" onclick="const el = document.getElementById('id_card_input'); if(el) { el.scrollIntoView({behavior:'smooth', block:'center'}); el.click(); }" class="p-2.5 bg-white hover:bg-purple-50/60 rounded-xl border border-gray-200 hover:border-purple-300 text-left transition shadow-sm group hover:-translate-y-0.5 transform duration-150">
                     <div class="flex items-center justify-between mb-1.5">
                         <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center text-sm font-bold shadow-inner">📷</span>
                         <span class="text-[8px] bg-purple-100 text-purple-800 font-extrabold px-1 py-0.5 rounded uppercase">AI Vision</span>
                     </div>
                     <h4 class="text-[11px] font-bold text-gray-900 group-hover:text-purple-700">Smart Scan</h4>
-                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Ekstraksi KTP</p>
-                    <span class="mt-1.5 inline-flex items-center text-[9px] text-purple-600 font-bold">Coba Scan &rarr;</span>
+                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Upload &amp; OCR KTP</p>
+                    <span class="mt-1.5 inline-flex items-center text-[9px] text-purple-600 font-bold">Pilih Foto &rarr;</span>
                 </button>
 
                 <!-- 2. Quick Pass Scanner -->
@@ -363,15 +346,15 @@
                     <span class="mt-1.5 inline-flex items-center text-[9px] text-teal-600 font-bold">Unduh File &rarr;</span>
                 </button>
 
-                <!-- 8. Kelola Pegawai -->
+                <!-- 8. Direktori Host / Pegawai -->
                 <button type="button" wire:click="$set('showManageEmployeesModal', true)" class="p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-gray-200 hover:border-slate-300 text-left transition shadow-sm group hover:-translate-y-0.5 transform duration-150">
                     <div class="flex items-center justify-between mb-1.5">
                         <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm font-bold shadow-inner">👔</span>
-                        <span class="text-[8px] bg-slate-100 text-slate-800 font-extrabold px-1 py-0.5 rounded uppercase">Master</span>
+                        <span class="text-[8px] bg-slate-100 text-slate-800 font-extrabold px-1 py-0.5 rounded uppercase">Direktori</span>
                     </div>
-                    <h4 class="text-[11px] font-bold text-gray-900 group-hover:text-slate-800">Pegawai</h4>
-                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Direktori host</p>
-                    <span class="mt-1.5 inline-flex items-center text-[9px] text-slate-600 font-bold">Kelola Staf &rarr;</span>
+                    <h4 class="text-[11px] font-bold text-gray-900 group-hover:text-slate-800">Direktori Host</h4>
+                    <p class="text-[9px] text-gray-500 mt-0.5 line-clamp-1">Kontak pegawai</p>
+                    <span class="mt-1.5 inline-flex items-center text-[9px] text-slate-600 font-bold">Lihat Daftar &rarr;</span>
                 </button>
             </div>
         @endif
@@ -384,7 +367,7 @@
                 <span class="text-xl">✅</span>
                 <span class="font-medium text-sm">{{ $successMessage ?? session('success') }}</span>
             </div>
-            <button type="button" wire:click="$set('successMessage', null)" class="text-emerald-500 hover:text-emerald-700 text-xs font-bold">
+            <button type="button" wire:click="$set('successMessage', null)" aria-label="Tutup notifikasi sukses" class="text-emerald-500 hover:text-emerald-700 text-xs font-bold">
                 ✕
             </button>
         </div>
@@ -396,7 +379,7 @@
                 <span class="text-xl">⚠️</span>
                 <span class="font-medium text-sm">{{ $errorMessage }}</span>
             </div>
-            <button type="button" wire:click="$set('errorMessage', null)" class="text-rose-500 hover:text-rose-700 text-xs font-bold">
+            <button type="button" wire:click="$set('errorMessage', null)" aria-label="Tutup notifikasi error" class="text-rose-500 hover:text-rose-700 text-xs font-bold">
                 ✕
             </button>
         </div>
@@ -533,34 +516,45 @@
                 <!-- ✨ Smart Scan Dropzone (KTP / Kartu Nama) -->
                 <div class="bg-gradient-to-r from-purple-50 via-indigo-50/50 to-purple-50 p-3 rounded-xl border border-purple-200 shadow-sm">
                     <div class="flex items-center justify-between mb-2">
-                        <label class="block text-xs font-bold text-gray-800 flex items-center gap-1.5">
+                        <label for="id_card_input" class="block text-xs font-bold text-gray-800 flex items-center gap-1.5">
                             <span class="p-1 bg-purple-600 text-white rounded text-[10px]">AI</span>
                             <span>Smart Scan (KTP / Kartu Nama)</span>
                         </label>
-                        <button type="button" wire:click="simulateAiScan" class="text-[10px] bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 shadow-sm" title="Uji coba ekstraksi data KTP otomatis dengan simulasi AI">
-                            <span>✨ Coba Demo Scan</span>
-                        </button>
+                        @if(app()->environment('local', 'testing'))
+                            <button type="button" wire:click="simulateAiScan" class="text-[10px] bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 shadow-sm" title="Uji coba ekstraksi data KTP otomatis dengan simulasi AI">
+                                <span>✨ Coba Demo Scan</span>
+                            </button>
+                        @endif
                     </div>
 
-                    <div id="dropzone" class="border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-xl p-3 text-center cursor-pointer bg-white/80 hover:bg-white transition relative">
-                        <input type="file" wire:model="id_card_image" id="id_card_input" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <div id="dropzone" class="border-2 border-dashed border-purple-300 hover:border-purple-500 rounded-xl p-3 text-center {{ $id_card_image ? '' : 'cursor-pointer' }} bg-white/80 hover:bg-white transition relative">
+                        <input type="file" wire:model="id_card_image" id="id_card_input" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer {{ $id_card_image ? 'hidden' : '' }}">
                         <div id="dropzone_prompt" class="{{ $id_card_image ? 'hidden' : '' }} space-y-1">
                             <div class="text-2xl text-purple-600">📷</div>
                             <p class="text-xs font-bold text-gray-700">Drop foto KTP / Kartu Nama di sini</p>
-                            <p class="text-[10px] text-gray-400">AI otomatis mengekstrak Nama & Instansi ke form</p>
+                            <p class="text-[10px] text-gray-400">AI otomatis mengekstrak Nama &amp; Instansi (Maks. 2 MB)</p>
                         </div>
 
                         @if($id_card_image)
-                            <div class="flex items-center justify-between gap-2 text-left bg-white p-2 rounded-lg border border-indigo-100">
-                                <img src="{{ $id_card_image->temporaryUrl() }}" class="w-10 h-10 object-cover rounded-md border">
+                            <div class="flex items-center justify-between gap-2 text-left bg-white p-2 rounded-lg border border-indigo-100 relative z-10">
+                                @if(! $errors->has('id_card_image') && method_exists($id_card_image, 'temporaryUrl'))
+                                    <img src="{{ $id_card_image->temporaryUrl() }}" alt="Preview Foto KTP" class="w-10 h-10 object-cover rounded-md border">
+                                @else
+                                    <div class="w-10 h-10 rounded-md border bg-slate-100 flex items-center justify-center text-base">🪪</div>
+                                @endif
                                 <div class="flex-1 min-w-0">
                                     <p class="text-xs font-semibold text-gray-800 truncate">Foto terunggah</p>
                                     <p class="text-[10px] text-emerald-600 font-medium">✓ Siap diproses AI</p>
                                 </div>
-                                <button type="button" wire:click="scanOcr" wire:loading.attr="disabled" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md shadow-sm transition disabled:opacity-50">
-                                    <span wire:loading.remove wire:target="scanOcr">✨ Scan AI</span>
-                                    <span wire:loading wire:target="scanOcr">Scanning...</span>
-                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" wire:click="scanOcr" wire:loading.attr="disabled" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold px-2.5 py-1 rounded-md shadow-sm transition disabled:opacity-50">
+                                        <span wire:loading.remove wire:target="scanOcr">✨ Scan AI</span>
+                                        <span wire:loading wire:target="scanOcr">Scanning...</span>
+                                    </button>
+                                    <button type="button" wire:click="removeIdCardImage" aria-label="Hapus foto KTP yang dipilih" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold px-2 py-1 rounded-md transition" title="Hapus foto">
+                                        ✕ Hapus
+                                    </button>
+                                </div>
                             </div>
                         @endif
                     </div>
@@ -580,7 +574,7 @@
 
                 <!-- Nama Tamu -->
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700">Nama Tamu <span class="text-red-500">*</span></label>
+                    <label for="input_name" class="block text-xs font-semibold text-gray-700">Nama Tamu <span class="text-red-500">*</span></label>
                     <input type="text" wire:model="name" id="input_name" placeholder="Masukkan nama lengkap" class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm @error('name') border-red-300 @enderror">
                     @error('name')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -589,7 +583,7 @@
 
                 <!-- Instansi -->
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700">Asal Instansi / Perusahaan <span class="text-red-500">*</span></label>
+                    <label for="input_instansi" class="block text-xs font-semibold text-gray-700">Asal Instansi / Perusahaan <span class="text-red-500">*</span></label>
                     <input type="text" wire:model="instansi" id="input_instansi" placeholder="Contoh: PT. Maju Bersama" class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm @error('instansi') border-red-300 @enderror">
                     @error('instansi')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -599,15 +593,21 @@
                 <!-- Host Tujuan -->
                 <div>
                     <div class="flex items-center justify-between">
-                        <label class="block text-xs font-semibold text-gray-700">Tujuan Bertemu (Host) <span class="text-red-500">*</span></label>
+                        <label for="input_employee_id" class="block text-xs font-semibold text-gray-700">Tujuan Bertemu (Host) <span class="text-red-500">*</span></label>
                         <div class="flex items-center gap-2">
-                            <button type="button" wire:click="$set('showEmployeeModal', true)" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold hover:underline">
-                                + Tambah
-                            </button>
-                            <span class="text-gray-300 text-xs">|</span>
-                            <button type="button" wire:click="$set('showManageEmployeesModal', true)" class="text-[11px] text-gray-500 hover:text-gray-700 font-medium hover:underline">
-                                Kelola
-                            </button>
+                            @if(Auth::user()?->isAdmin())
+                                <button type="button" wire:click="$set('showEmployeeModal', true)" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold hover:underline">
+                                    + Tambah
+                                </button>
+                                <span class="text-gray-300 text-xs">|</span>
+                                <button type="button" wire:click="$set('showManageEmployeesModal', true)" class="text-[11px] text-gray-500 hover:text-gray-700 font-medium hover:underline">
+                                    Kelola
+                                </button>
+                            @else
+                                <button type="button" wire:click="$set('showManageEmployeesModal', true)" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-semibold hover:underline">
+                                    Direktori Host
+                                </button>
+                            @endif
                         </div>
                     </div>
 
@@ -620,7 +620,7 @@
                         </div>
                     @endif
 
-                    <select wire:model="employee_id" class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm @error('employee_id') border-red-300 @enderror">
+                    <select id="input_employee_id" wire:model="employee_id" class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm @error('employee_id') border-red-300 @enderror">
                         <option value="">Pilih Pegawai</option>
                         @foreach($employees as $emp)
                             <option value="{{ $emp->id }}">
@@ -635,7 +635,7 @@
 
                 <!-- Keperluan -->
                 <div>
-                    <label class="block text-xs font-semibold text-gray-700">Keperluan Kunjungan <span class="text-red-500">*</span></label>
+                    <label for="input_purpose" class="block text-xs font-semibold text-gray-700">Keperluan Kunjungan <span class="text-red-500">*</span></label>
                     <input type="text" wire:model="purpose" id="input_purpose" placeholder="Contoh: Meeting Proyek" class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm @error('purpose') border-red-300 @enderror">
                     
                     <!-- Quick Purpose Templates -->
@@ -655,8 +655,8 @@
 
                 <!-- Safety Protocol & Digital Agreement -->
                 <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs">
-                    <label class="flex items-start gap-2 cursor-pointer">
-                        <input type="checkbox" wire:model="agreement" checked class="mt-0.5 text-indigo-600 rounded focus:ring-indigo-500">
+                    <label for="input_agreement" class="flex items-start gap-2 cursor-pointer">
+                        <input id="input_agreement" type="checkbox" wire:model="agreement" checked class="mt-0.5 text-indigo-600 rounded focus:ring-indigo-500">
                         <span class="text-gray-600 leading-snug">
                             Tamu menyetujui <span class="font-bold text-gray-800">Tata Tertib Keamanan & Kerahasiaan Gedung</span> (Wajib mengenakan Visitor Pass di area kantor).
                         </span>
@@ -665,19 +665,19 @@
 
                 <!-- Pra-Registrasi Option -->
                 <div class="p-2.5 bg-indigo-50/60 border border-indigo-100 rounded-lg text-xs">
-                    <label class="flex items-center gap-2 cursor-pointer font-semibold text-indigo-900">
-                        <input type="checkbox" wire:model.live="is_preregistered" class="rounded text-indigo-600 focus:ring-indigo-500">
+                    <label for="input_is_preregistered" class="flex items-center gap-2 cursor-pointer font-semibold text-indigo-900">
+                        <input id="input_is_preregistered" type="checkbox" wire:model.live="is_preregistered" class="rounded text-indigo-600 focus:ring-indigo-500">
                         <span>📅 Pra-Registrasi (Jadwalkan Kunjungan)</span>
                     </label>
                     <p class="text-[10px] text-gray-500 mt-0.5 ml-5">Tamu didaftarkan lebih awal dan dapat dikonfirmasi saat tiba di lobi.</p>
 
                     @if($is_preregistered)
                         <div class="mt-2.5 pt-2 border-t border-indigo-200">
-                            <label class="block text-xs font-bold text-indigo-950 mb-1 flex items-center justify-between">
+                            <label for="input_scheduled_at" class="block text-xs font-bold text-indigo-950 mb-1 flex items-center justify-between">
                                 <span>📅 Tanggal & Jam Janji Temu <span class="text-red-500">*</span></span>
                                 <span class="text-[10px] text-indigo-600 font-normal">WIB</span>
                             </label>
-                            <input type="datetime-local" wire:model="scheduled_at" class="w-full p-2 border border-indigo-300 rounded-lg text-xs bg-white text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-inner @error('scheduled_at') border-red-400 @enderror">
+                            <input id="input_scheduled_at" type="datetime-local" wire:model="scheduled_at" class="w-full p-2 border border-indigo-300 rounded-lg text-xs bg-white text-gray-800 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-inner @error('scheduled_at') border-red-400 @enderror">
                             <p class="text-[10px] text-indigo-700 mt-1">Pilih tanggal dan waktu rencana kedatangan tamu.</p>
                             @error('scheduled_at')
                                 <p class="text-xs text-red-600 mt-1 font-semibold">{{ $message }}</p>
@@ -688,8 +688,8 @@
 
                 <!-- ⭐ VIP / Prioritas Guest Flag Option -->
                 <div class="p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg text-xs">
-                    <label class="flex items-center gap-2 cursor-pointer font-bold text-amber-900">
-                        <input type="checkbox" wire:model="is_vip" class="rounded text-amber-600 focus:ring-amber-500">
+                    <label for="input_is_vip" class="flex items-center gap-2 cursor-pointer font-bold text-amber-900">
+                        <input id="input_is_vip" type="checkbox" wire:model="is_vip" class="rounded text-amber-600 focus:ring-amber-500">
                         <span>⭐ Tandai sebagai Tamu VIP / Prioritas</span>
                     </label>
                     <p class="text-[10px] text-amber-700 mt-0.5 ml-5">Tamu mendapatkan badge pass emas & prioritas pelayanan.</p>
@@ -862,7 +862,7 @@
                                             <!-- Kode Pass Tamu dengan Salin 1-Klik -->
                                             <div class="mt-1 flex items-center gap-1">
                                                 <span class="font-mono text-[10px] text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">{{ $v->qr_code ?? ('PASS-'.$v->id) }}</span>
-                                                <button type="button" onclick="navigator.clipboard.writeText('{{ $v->qr_code ?? ('PASS-'.$v->id) }}'); showCopyToast('{{ $v->qr_code ?? ('PASS-'.$v->id) }}')" class="text-gray-400 hover:text-indigo-600 p-0.5 rounded hover:bg-gray-100 transition" title="Salin Kode Pass">
+                                                <button type="button" onclick="navigator.clipboard.writeText('{{ $v->qr_code ?? ('PASS-'.$v->id) }}'); showCopyToast('{{ $v->qr_code ?? ('PASS-'.$v->id) }}')" aria-label="Salin Kode Pass {{ $v->qr_code ?? ('PASS-'.$v->id) }}" class="text-gray-400 hover:text-indigo-600 p-0.5 rounded hover:bg-gray-100 transition" title="Salin Kode Pass">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                                     </svg>
@@ -870,7 +870,7 @@
                                             </div>
                                         </div>
                                         @if($v->id_card_image)
-                                            <button type="button" wire:click="previewIdCard({{ $v->id }})" class="p-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded border border-indigo-200 text-[10px] font-semibold transition flex items-center gap-0.5" title="Lihat Foto KTP">
+                                            <button type="button" wire:click="previewIdCard({{ $v->id }})" aria-label="Lihat Foto KTP {{ $v->name }}" class="p-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded border border-indigo-200 text-[10px] font-semibold transition flex items-center gap-0.5" title="Lihat Foto KTP">
                                                 📷 KTP
                                             </button>
                                         @endif
@@ -1035,29 +1035,29 @@
 
     <!-- Modal Edit Data Tamu -->
     @if($editingVisitorId)
-        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Edit Data Kunjungan Tamu" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
                 <div class="flex justify-between items-center mb-4 border-b pb-2">
                     <h3 class="text-base font-bold text-gray-900 flex items-center gap-1.5">
                         <span>✏️</span> Edit Data Kunjungan Tamu
                     </h3>
-                    <button type="button" wire:click="cancelEdit" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+                    <button type="button" wire:click="cancelEdit" aria-label="Tutup Modal Edit Tamu" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
                 </div>
 
                 <form wire:submit="updateVisitor" class="space-y-3.5">
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Nama Tamu</label>
-                        <input type="text" wire:model="edit_name" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="edit_visitor_name" class="block text-xs font-semibold text-gray-700">Nama Tamu</label>
+                        <input id="edit_visitor_name" type="text" wire:model="edit_name" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('edit_name') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Asal Instansi</label>
-                        <input type="text" wire:model="edit_instansi" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="edit_visitor_instansi" class="block text-xs font-semibold text-gray-700">Asal Instansi</label>
+                        <input id="edit_visitor_instansi" type="text" wire:model="edit_instansi" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('edit_instansi') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Pegawai Dituju (Host)</label>
-                        <select wire:model="edit_employee_id" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="edit_visitor_employee_id" class="block text-xs font-semibold text-gray-700">Pegawai Dituju (Host)</label>
+                        <select id="edit_visitor_employee_id" wire:model="edit_employee_id" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                             <option value="">Pilih Pegawai</option>
                             @foreach($employees as $emp)
                                 <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->department }})</option>
@@ -1066,21 +1066,21 @@
                         @error('edit_employee_id') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Keperluan Kunjungan</label>
-                        <input type="text" wire:model="edit_purpose" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="edit_visitor_purpose" class="block text-xs font-semibold text-gray-700">Keperluan Kunjungan</label>
+                        <input id="edit_visitor_purpose" type="text" wire:model="edit_purpose" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('edit_purpose') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Tanggal & Jam Jadwal Janji Temu</label>
-                        <input type="datetime-local" wire:model="edit_scheduled_at" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="edit_visitor_scheduled_at" class="block text-xs font-semibold text-gray-700">Tanggal & Jam Jadwal Janji Temu</label>
+                        <input id="edit_visitor_scheduled_at" type="datetime-local" wire:model="edit_scheduled_at" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         <p class="text-[10px] text-gray-400 mt-0.5">Khusus tamu yang berstatus pra-registrasi/terjadwal</p>
                         @error('edit_scheduled_at') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="p-2.5 bg-amber-50 rounded-xl border border-amber-200">
-                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-900">
-                            <input type="checkbox" wire:model="edit_is_vip" class="rounded text-amber-600 focus:ring-amber-500">
+                        <label for="edit_visitor_is_vip" class="flex items-center gap-2 cursor-pointer text-xs font-bold text-amber-900">
+                            <input id="edit_visitor_is_vip" type="checkbox" wire:model="edit_is_vip" class="rounded text-amber-600 focus:ring-amber-500">
                             <span>⭐ Status Tamu VIP / Prioritas</span>
                         </label>
                     </div>
@@ -1100,30 +1100,35 @@
 
     <!-- Modal Tambah Master Pegawai -->
     @if($showEmployeeModal)
-        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Tambah Pegawai Baru" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
                 <div class="flex justify-between items-center mb-4 border-b pb-2">
                     <h3 class="text-base font-bold text-gray-900 flex items-center gap-1.5">
                         <span>👔</span> Tambah Pegawai (Host) Baru
                     </h3>
-                    <button type="button" wire:click="$set('showEmployeeModal', false)" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+                    <button type="button" wire:click="$set('showEmployeeModal', false)" aria-label="Tutup Modal Tambah Pegawai" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
                 </div>
 
                 <form wire:submit="addEmployee" class="space-y-3.5">
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Nama Lengkap Pegawai</label>
-                        <input type="text" wire:model="new_emp_name" placeholder="Contoh: Budi Santoso" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="new_emp_name" class="block text-xs font-semibold text-gray-700">Nama Lengkap Pegawai</label>
+                        <input id="new_emp_name" type="text" wire:model="new_emp_name" placeholder="Contoh: Budi Santoso" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('new_emp_name') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Departemen / Divisi</label>
-                        <input type="text" wire:model="new_emp_department" placeholder="Contoh: HRD / Finance" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="new_emp_department" class="block text-xs font-semibold text-gray-700">Departemen / Divisi</label>
+                        <input id="new_emp_department" type="text" wire:model="new_emp_department" placeholder="Contoh: HRD / Finance" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('new_emp_department') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-700">Email Pegawai (Untuk Notifikasi)</label>
-                        <input type="email" wire:model="new_emp_email" placeholder="Contoh: budi@company.com" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        <label for="new_emp_email" class="block text-xs font-semibold text-gray-700">Email Pegawai (Untuk Notifikasi)</label>
+                        <input id="new_emp_email" type="email" wire:model="new_emp_email" placeholder="Contoh: budi@company.com" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                         @error('new_emp_email') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="new_emp_phone" class="block text-xs font-semibold text-gray-700">Nomor WhatsApp / HP (Opsional)</label>
+                        <input id="new_emp_phone" type="text" wire:model="new_emp_phone" placeholder="Contoh: 081234567890" class="mt-1 w-full p-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
+                        @error('new_emp_phone') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="flex justify-end gap-2 pt-3 border-t">
@@ -1139,10 +1144,10 @@
         </div>
     @endif
 
-    <!-- Modal Kelola Master Data Pegawai (Daftar & Hapus) -->
+    <!-- Modal Kelola Master Data Pegawai (Daftar, Edit & Hapus) -->
     @if($showManageEmployeesModal)
-        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200">
+        <div role="dialog" aria-modal="true" aria-label="Kelola Master Data Pegawai" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 border border-slate-200">
                 <div class="flex justify-between items-center mb-4 border-b pb-3">
                     <div>
                         <h3 class="text-base font-bold text-gray-900 flex items-center gap-1.5">
@@ -1150,21 +1155,59 @@
                         </h3>
                         <p class="text-xs text-gray-500 mt-0.5">Daftar staf/pegawai penerima tamu yang terdaftar di sistem</p>
                     </div>
-                    <button type="button" wire:click="$set('showManageEmployeesModal', false)" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+                    <button type="button" wire:click="$set('showManageEmployeesModal', false)" aria-label="Tutup Modal Kelola Pegawai" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
                 </div>
+
+                @if($editingEmployeeId)
+                    <form wire:submit="updateEmployee" class="mb-4 p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xs font-bold text-indigo-900">✏️ Edit Data Pegawai</h4>
+                            <button type="button" wire:click="cancelEditEmployee" class="text-xs text-gray-500 hover:text-gray-700 font-semibold">Batal</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="edit_emp_name" class="block text-[11px] font-semibold text-gray-700">Nama Pegawai</label>
+                                <input id="edit_emp_name" type="text" wire:model="edit_emp_name" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('edit_emp_name') <p class="text-[11px] text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="edit_emp_department" class="block text-[11px] font-semibold text-gray-700">Departemen</label>
+                                <input id="edit_emp_department" type="text" wire:model="edit_emp_department" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('edit_emp_department') <p class="text-[11px] text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="edit_emp_email" class="block text-[11px] font-semibold text-gray-700">Email</label>
+                                <input id="edit_emp_email" type="email" wire:model="edit_emp_email" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('edit_emp_email') <p class="text-[11px] text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
+                                <label for="edit_emp_phone" class="block text-[11px] font-semibold text-gray-700">No. HP / WhatsApp</label>
+                                <input id="edit_emp_phone" type="text" wire:model="edit_emp_phone" placeholder="081234567890" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('edit_emp_phone') <p class="text-[11px] text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="submit" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm">
+                                Simpan Perubahan Pegawai
+                            </button>
+                        </div>
+                    </form>
+                @endif
 
                 <div class="flex justify-between items-center mb-3">
                     <span class="text-xs font-semibold text-gray-600">{{ $employees->count() }} Pegawai Terdaftar</span>
-                    <div class="flex items-center gap-2">
-                        @if($employees->isEmpty())
-                            <button type="button" wire:click="seedDefaultEmployees" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 px-3 py-1.5 rounded-lg font-semibold transition">
-                                + Buat Data Default
+                    @if(Auth::user()?->isAdmin())
+                        <div class="flex items-center gap-2">
+                            @if($employees->isEmpty())
+                                <button type="button" wire:click="seedDefaultEmployees" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 px-3 py-1.5 rounded-lg font-semibold transition">
+                                    + Buat Data Default
+                                </button>
+                            @endif
+                            <button type="button" wire:click="$set('showEmployeeModal', true)" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold transition shadow-sm">
+                                + Tambah Pegawai
                             </button>
-                        @endif
-                        <button type="button" wire:click="$set('showEmployeeModal', true)" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg font-semibold transition shadow-sm">
-                            + Tambah Pegawai
-                        </button>
-                    </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="overflow-x-auto max-h-72 border rounded-xl">
@@ -1174,6 +1217,7 @@
                                 <th class="p-2.5">Nama Pegawai</th>
                                 <th class="p-2.5">Departemen</th>
                                 <th class="p-2.5">Email Notifikasi</th>
+                                <th class="p-2.5">No. WhatsApp</th>
                                 <th class="p-2.5 text-center">Aksi</th>
                             </tr>
                         </thead>
@@ -1183,17 +1227,27 @@
                                     <td class="p-2.5 font-bold text-gray-900">{{ $emp->name }}</td>
                                     <td class="p-2.5">{{ $emp->department }}</td>
                                     <td class="p-2.5 font-mono text-[11px] text-gray-600">{{ $emp->email }}</td>
+                                    <td class="p-2.5 font-mono text-[11px] text-gray-600">{{ $emp->phone ?? '-' }}</td>
                                     <td class="p-2.5 text-center">
-                                        <button type="button" wire:click="deleteEmployee({{ $emp->id }})" wire:confirm="Yakin ingin menghapus pegawai {{ $emp->name }}?" class="text-rose-600 hover:text-rose-800 p-1 rounded hover:bg-rose-50 transition" title="Hapus Pegawai">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                        </button>
+                                        <div class="inline-flex items-center gap-1">
+                                            @if(Auth::user()?->isAdmin())
+                                                <button type="button" wire:click="editEmployee({{ $emp->id }})" aria-label="Edit Pegawai {{ $emp->name }}" class="text-indigo-600 hover:text-indigo-800 p-1 rounded hover:bg-indigo-50 transition" title="Edit Pegawai">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                                <button type="button" wire:click="deleteEmployee({{ $emp->id }})" wire:confirm="Yakin ingin menghapus pegawai {{ $emp->name }}?" aria-label="Hapus Pegawai {{ $emp->name }}" class="text-rose-600 hover:text-rose-800 p-1 rounded hover:bg-rose-50 transition" title="Hapus Pegawai">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="text-center py-6 text-gray-400">
+                                    <td colspan="5" class="text-center py-6 text-gray-400">
                                         Belum ada pegawai terdaftar.
                                     </td>
                                 </tr>
@@ -1213,13 +1267,13 @@
 
     <!-- Modal Pratinjau Foto KTP -->
     @if($previewImageUrl)
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Pratinjau Foto Dokumen Identitas" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 border border-slate-200">
                 <div class="flex justify-between items-center mb-3">
                     <h3 class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
                         <span>📷</span> Foto Dokumen Identitas (KTP / Kartu Nama)
                     </h3>
-                    <button type="button" wire:click="closePreview" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+                    <button type="button" wire:click="closePreview" aria-label="Tutup Pratinjau Foto KTP" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
                 </div>
                 <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center border p-2">
                     <img src="{{ $previewImageUrl }}" alt="Dokumen KTP" class="max-h-80 w-auto object-contain rounded-lg shadow-sm">
@@ -1235,7 +1289,7 @@
 
     <!-- Modal Notifikasi WhatsApp ke Host (Simulator & Direct Link) -->
     @if($showWhatsAppModal)
-        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Kirim Notifikasi WhatsApp ke Host" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">
                 <!-- Header WhatsApp -->
                 <div class="bg-emerald-600 text-white p-4 flex justify-between items-center">
@@ -1248,7 +1302,7 @@
                             <p class="text-[11px] text-emerald-100">Kirim pesan instan bahwa tamu telah tiba di lobi</p>
                         </div>
                     </div>
-                    <button type="button" wire:click="closeWhatsAppModal" class="text-white/80 hover:text-white font-bold text-lg">✕</button>
+                    <button type="button" wire:click="closeWhatsAppModal" aria-label="Tutup Modal WhatsApp" class="text-white/80 hover:text-white font-bold text-lg">✕</button>
                 </div>
 
                 <div class="p-5 space-y-4">
@@ -1601,35 +1655,59 @@
                     <!-- QR Code Wi-Fi Otomatis (WPA) -->
                     <div class="flex flex-col items-center justify-center">
                         <div class="p-2.5 bg-white rounded-xl border border-blue-200 shadow-sm inline-block">
-                            {!! app(\App\Services\QrCodeService::class)->generateSvg('WIFI:T:WPA;S:LobbyFlow-Guest;P:Tamu'.date('Y').'!;;', 130) !!}
+                            {!! app(\App\Services\QrCodeService::class)->generateSvg('WIFI:T:WPA;S:'.$wifiSsid.';P:'.$wifiPassword.';;', 130) !!}
                         </div>
                         <span class="text-[10px] text-blue-700 font-semibold mt-1.5">Scan QR Code ini dengan kamera ponsel untuk terhubung otomatis</span>
                     </div>
 
-                    <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-100 space-y-3">
-                        <div class="text-left text-xs space-y-2">
-                            <div class="flex justify-between items-center pb-2 border-b border-blue-200/50">
-                                <span class="text-gray-500 font-semibold">Nama Network (SSID):</span>
-                                <span class="font-mono font-bold text-gray-900 text-sm">LobbyFlow-Guest</span>
+                    @if($isEditingWifi)
+                        <form wire:submit="saveWifi" class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200 space-y-3 text-left">
+                            <div>
+                                <label for="edit_wifi_ssid" class="block text-xs font-semibold text-gray-700">Nama Network (SSID)</label>
+                                <input id="edit_wifi_ssid" type="text" wire:model="editWifiSsid" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('editWifiSsid') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
                             </div>
-                            <div class="flex justify-between items-center pb-2 border-b border-blue-200/50">
-                                <span class="text-gray-500 font-semibold">Kata Sandi (Password):</span>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="font-mono font-bold text-indigo-700 text-sm">Tamu{{ date('Y') }}!</span>
-                                    <button type="button" onclick="navigator.clipboard.writeText('Tamu{{ date('Y') }}!'); showCopyToast('Tamu{{ date('Y') }}!')" aria-label="Salin Password Wi-Fi" class="text-indigo-600 hover:text-indigo-800 text-xs" title="Salin Password">
-                                        📋
-                                    </button>
+                            <div>
+                                <label for="edit_wifi_password" class="block text-xs font-semibold text-gray-700">Kata Sandi (Password)</label>
+                                <input id="edit_wifi_password" type="text" wire:model="editWifiPassword" class="mt-1 w-full p-2 border rounded-lg text-xs bg-white">
+                                @error('editWifiPassword') <p class="text-xs text-rose-500 mt-0.5">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="flex justify-end gap-2 pt-1">
+                                <button type="button" wire:click="cancelEditWifi" class="px-3 py-1.5 border rounded-lg text-xs font-semibold text-gray-600 bg-white hover:bg-gray-50">Batal</button>
+                                <button type="submit" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm">Simpan Wi-Fi</button>
+                            </div>
+                        </form>
+                    @else
+                        <div class="bg-blue-50/60 p-4 rounded-2xl border border-blue-100 space-y-3">
+                            <div class="text-left text-xs space-y-2">
+                                <div class="flex justify-between items-center pb-2 border-b border-blue-200/50">
+                                    <span class="text-gray-500 font-semibold">Nama Network (SSID):</span>
+                                    <span class="font-mono font-bold text-gray-900 text-sm">{{ $wifiSsid }}</span>
+                                </div>
+                                <div class="flex justify-between items-center pb-2 border-b border-blue-200/50">
+                                    <span class="text-gray-500 font-semibold">Kata Sandi (Password):</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-mono font-bold text-indigo-700 text-sm">{{ $wifiPassword }}</span>
+                                        <button type="button" onclick="navigator.clipboard.writeText(@js($wifiPassword)); showCopyToast(@js($wifiPassword), 'Password Wi-Fi')" aria-label="Salin Password Wi-Fi" class="text-indigo-600 hover:text-indigo-800 text-xs" title="Salin Password">
+                                            📋
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-500 font-semibold">Keamanan / Bandwidth:</span>
+                                    <span class="text-emerald-700 font-bold text-xs">WPA3 Secure &bull; High Speed</span>
                                 </div>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500 font-semibold">Keamanan / Bandwidth:</span>
-                                <span class="text-emerald-700 font-bold text-xs">WPA3 Secure &bull; High Speed</span>
-                            </div>
                         </div>
-                    </div>
+                    @endif
 
                     <div class="flex justify-end gap-2 pt-2 border-t">
-                        <button type="button" wire:click="closeWifiModal" class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
+                        @if(Auth::user()?->isAdmin() && ! $isEditingWifi)
+                            <button type="button" wire:click="editWifi" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">
+                                ✏️ Ubah Wi-Fi
+                            </button>
+                        @endif
+                        <button type="button" wire:click="closeWifiModal" class="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm">
                             Tutup
                         </button>
                     </div>
@@ -1671,16 +1749,22 @@
                         <p id="qr-camera-status" class="text-[11px] text-gray-300 absolute bottom-2 bg-black/60 px-2.5 py-0.5 rounded-full">Klik tombol di atas untuk mengaktifkan webcam</p>
                     </div>
 
+                    @if($errorMessage)
+                        <div class="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium text-left">
+                            ⚠️ {{ $errorMessage }}
+                        </div>
+                    @endif
+
                     <!-- Input Cepat / Fallback Manual -->
                     <div class="flex items-center gap-2">
-                        <input type="text" id="modal-quick-pass-input" wire:model="quickPassCode" placeholder="Atau ketik/tempel Kode Pass..." class="flex-1 p-2 text-xs border rounded-lg font-mono focus:ring-2 focus:ring-indigo-500">
-                        <button type="button" wire:click="quickCheckout" onclick="stopQrCamera()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap">
+                        <input type="text" id="modal-quick-pass-input" wire:model="quickPassCode" wire:keydown.enter="quickCheckout" placeholder="Atau ketik/tempel Kode Pass..." class="flex-1 p-2 text-xs border rounded-lg font-mono focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" id="modal-quick-checkout-btn" wire:click="quickCheckout" onclick="stopQrCamera()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg transition shadow-sm whitespace-nowrap">
                             Check-Out
                         </button>
                     </div>
 
                     <div class="flex justify-between items-center text-xs text-gray-500 pt-2 border-t">
-                        <span class="text-[11px]">Mendukung WebRTC BarcodeDetector &amp; input manual</span>
+                        <span class="text-[11px]">Mendukung WebRTC QR Scanner (jsQR) &amp; input manual</span>
                         <button type="button" wire:click="closeCameraModal" onclick="stopQrCamera()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-semibold transition">
                             Tutup Scanner
                         </button>
@@ -1740,18 +1824,18 @@
 
                         <form wire:submit="saveKioskVisitor" class="space-y-4 text-left">
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
-                                <input type="text" wire:model="name" placeholder="Nama lengkap Anda" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label for="kiosk_name" class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                                <input id="kiosk_name" type="text" wire:model="name" placeholder="Nama lengkap Anda" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                                 @error('name') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Asal Instansi / Perusahaan *</label>
-                                <input type="text" wire:model="instansi" placeholder="Contoh: PT Maju Jaya" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label for="kiosk_instansi" class="block text-xs font-bold text-slate-700 mb-1">Asal Instansi / Perusahaan *</label>
+                                <input id="kiosk_instansi" type="text" wire:model="instansi" placeholder="Contoh: PT Maju Jaya" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                                 @error('instansi') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Tujuan Bertemu (Host) *</label>
-                                <select wire:model="employee_id" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label for="kiosk_employee_id" class="block text-xs font-bold text-slate-700 mb-1">Tujuan Bertemu (Host) *</label>
+                                <select id="kiosk_employee_id" wire:model="employee_id" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                                     <option value="">-- Pilih Pegawai Tujuan --</option>
                                     @foreach($employees as $emp)
                                         <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->department }})</option>
@@ -1760,8 +1844,8 @@
                                 @error('employee_id') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Keperluan Kunjungan *</label>
-                                <input type="text" wire:model="purpose" placeholder="Contoh: Meeting / Pengantaran Dokumen" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
+                                <label for="kiosk_purpose" class="block text-xs font-bold text-slate-700 mb-1">Keperluan Kunjungan *</label>
+                                <input id="kiosk_purpose" type="text" wire:model="purpose" placeholder="Contoh: Meeting / Pengantaran Dokumen" class="w-full p-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
                                 @error('purpose') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                             </div>
                             <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm shadow-md transition">
@@ -1832,6 +1916,7 @@
         <span id="copy-toast-text">Kode Pass berhasil disalin!</span>
     </div>
 
+    <script src="{{ asset('vendor/jsqr/jsQR.min.js') }}"></script>
     <script>
         function updateLiveClock() {
             const el = document.getElementById('live-clock');
@@ -1911,12 +1996,12 @@
         document.addEventListener('DOMContentLoaded', updateAudioButtonUi);
         document.addEventListener('livewire:navigated', updateAudioButtonUi);
 
-        // 📋 Toast Feedback Salin Pass Code
-        function showCopyToast(code) {
+        // 📋 Toast Feedback Salin Pass Code / Password Wi-Fi
+        function showCopyToast(code, label = 'Kode Pass') {
             const toast = document.getElementById('copy-toast');
             const text = document.getElementById('copy-toast-text');
             if (!toast || !text) return;
-            text.textContent = `Kode Pass ${code} disalin ke clipboard!`;
+            text.textContent = `${label} ${code} disalin ke clipboard!`;
             toast.classList.remove('translate-y-20', 'opacity-0');
             toast.classList.add('translate-y-0', 'opacity-100');
             setTimeout(() => {
@@ -1934,6 +2019,11 @@
             const startBtn = document.getElementById('start-camera-btn');
             const status = document.getElementById('qr-camera-status');
             if (!video || !status) return;
+
+            if (!window.isSecureContext) {
+                status.textContent = 'Kamera membutuhkan HTTPS (herd secure lobbyflow) atau buka via http://localhost. Gunakan input manual di bawah.';
+                return;
+            }
 
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 status.textContent = 'Browser tidak mendukung kamera WebRTC. Gunakan input manual di bawah.';
@@ -1956,27 +2046,55 @@
                         }
                         try {
                             const codes = await detector.detect(video);
-                            if (codes.length > 0) {
-                                const codeVal = codes[0].rawValue;
-                                const input = document.getElementById('modal-quick-pass-input');
-                                if (input) {
-                                    input.value = codeVal;
-                                    input.dispatchEvent(new Event('input', { bubbles: true }));
-                                }
-                                status.textContent = `Terdeteksi: ${codeVal}`;
-                                stopQrCamera();
+                            if (codes.length > 0 && codes[0].rawValue) {
+                                handleDetectedQrCode(codes[0].rawValue, status);
                                 return;
                             }
                         } catch (_) {}
                         qrScanLoopId = requestAnimationFrame(scanFrame);
                     };
                     qrScanLoopId = requestAnimationFrame(scanFrame);
+                } else if (typeof jsQR === 'function') {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    const scanWithJsQr = () => {
+                        if (!qrMediaStream) return;
+                        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+                            canvas.width = video.videoWidth;
+                            canvas.height = video.videoHeight;
+                            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                            const qr = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+                            if (qr && qr.data) {
+                                handleDetectedQrCode(qr.data, status);
+                                return;
+                            }
+                        }
+                        qrScanLoopId = requestAnimationFrame(scanWithJsQr);
+                    };
+                    qrScanLoopId = requestAnimationFrame(scanWithJsQr);
                 } else {
-                    status.textContent = 'Kamera aktif • BarcodeDetector tidak tersedia di browser ini, tempel kode di bawah';
+                    status.textContent = 'Kamera aktif • Decoder QR belum termuat, tempel kode di bawah';
                 }
             } catch (err) {
                 status.textContent = 'Izin kamera ditolak atau tidak ada webcam. Gunakan input manual.';
             }
+        }
+
+        function handleDetectedQrCode(codeVal, statusEl) {
+            const input = document.getElementById('modal-quick-pass-input');
+            if (input) {
+                input.value = codeVal;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (statusEl) {
+                statusEl.textContent = `Terdeteksi: ${codeVal} • Memproses Check-Out...`;
+            }
+            stopQrCamera();
+            setTimeout(() => {
+                const checkoutBtn = document.getElementById('modal-quick-checkout-btn');
+                if (checkoutBtn) checkoutBtn.click();
+            }, 120);
         }
 
         function stopQrCamera() {
@@ -1997,11 +2115,13 @@
             setTimeout(() => document.body.classList.remove('printing-evacuation'), 500);
         }
 
-        // ⌨️ Accessibility: Tutup modal aktif saat menekan tombol Escape
+        // ⌨️ Accessibility: Tutup modal aktif teratas saat menekan tombol Escape
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 stopQrCamera();
-                const closeBtn = document.querySelector('[role="dialog"] button[aria-label^="Tutup"]');
+                const dialogs = document.querySelectorAll('[role="dialog"]');
+                const topDialog = dialogs[dialogs.length - 1];
+                const closeBtn = topDialog?.querySelector('button[aria-label^="Tutup"]');
                 if (closeBtn) closeBtn.click();
             }
         });

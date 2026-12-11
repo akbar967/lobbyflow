@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\Employee;
 use App\Models\Visitor;
 use App\Services\GeminiService;
 use Carbon\Carbon;
@@ -20,6 +21,12 @@ class ReportDashboard extends Component
     use WithPagination;
 
     public string $selectedMonth = '';
+
+    public ?string $startDate = null;
+
+    public ?string $endDate = null;
+
+    public string $selectedDepartment = 'ALL';
 
     public array $stats = [
         'total' => 0,
@@ -48,20 +55,69 @@ class ReportDashboard extends Component
         return now()->format('Y-m');
     }
 
+    public static function normalizeDate(?string $date): ?string
+    {
+        if ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            try {
+                return Carbon::createFromFormat('Y-m-d', $date)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon, 2: string, 3: bool}
+     */
+    public static function resolveDateRange(?string $month, ?string $startDate, ?string $endDate): array
+    {
+        $normalizedStart = self::normalizeDate($startDate);
+        $normalizedEnd = self::normalizeDate($endDate);
+
+        if ($normalizedStart || $normalizedEnd) {
+            $from = Carbon::parse($normalizedStart ?? $normalizedEnd)->startOfDay();
+            $to = Carbon::parse($normalizedEnd ?? $normalizedStart)->endOfDay();
+
+            if ($from->gt($to)) {
+                [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
+            }
+
+            $label = $from->format('d M Y').' - '.$to->format('d M Y');
+
+            return [$from, $to, $label, true];
+        }
+
+        $normalizedMonth = self::normalizeMonth($month);
+        $startOfMonth = Carbon::parse($normalizedMonth.'-01')->startOfMonth();
+        $endOfMonth = Carbon::parse($normalizedMonth.'-01')->endOfMonth();
+
+        return [$startOfMonth, $endOfMonth, $normalizedMonth, false];
+    }
+
     public function mount(): void
     {
         $this->selectedMonth = self::normalizeMonth((string) request()->query('month', now()->format('Y-m')));
+        $this->startDate = self::normalizeDate(request()->query('start_date'));
+        $this->endDate = self::normalizeDate(request()->query('end_date'));
         $this->loadReportData();
     }
 
     public function loadReportData(): void
     {
         $this->selectedMonth = self::normalizeMonth($this->selectedMonth);
-        $startOfMonth = Carbon::parse($this->selectedMonth.'-01')->startOfMonth();
-        $endOfMonth = Carbon::parse($this->selectedMonth.'-01')->endOfMonth();
+        [$rangeStart, $rangeEnd, $periodLabel, $isCustomRange] = self::resolveDateRange(
+            $this->selectedMonth,
+            $this->startDate,
+            $this->endDate
+        );
 
         $visitors = Visitor::with('employee')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->when($this->selectedDepartment !== 'ALL', function ($query) {
+                $query->whereHas('employee', fn ($q) => $q->where('department', $this->selectedDepartment));
+            })
             ->latest()
             ->get();
 
@@ -89,20 +145,23 @@ class ReportDashboard extends Component
 
         // AI Executive Summary
         $geminiService = app(GeminiService::class);
-        $this->aiSummary = $geminiService->generateExecutiveSummary($this->stats, $this->selectedMonth);
+        $this->aiSummary = $geminiService->generateExecutiveSummary($this->stats, $periodLabel);
 
         // Daily Trend Chart Data (O(N) single pass grouping)
         $groupedByDate = $visitors->groupBy(fn ($v) => Carbon::parse($v->created_at)->format('Y-m-d'))
             ->map(fn ($items) => $items->count());
 
-        $daysInMonth = $endOfMonth->day;
         $dailyDates = [];
         $dailyCounts = [];
+        $cursor = $rangeStart->copy()->startOfDay();
+        $endDay = $rangeEnd->copy()->startOfDay();
+        $totalDays = $cursor->diffInDays($endDay) + 1;
 
-        for ($day = 1; $day <= $daysInMonth; $day++) {
-            $dateString = Carbon::createFromDate($startOfMonth->year, $startOfMonth->month, $day)->format('Y-m-d');
-            $dailyDates[] = (string) $day;
+        while ($cursor->lte($endDay)) {
+            $dateString = $cursor->format('Y-m-d');
+            $dailyDates[] = $isCustomRange || $totalDays > 31 ? $cursor->format('d/m') : (string) $cursor->day;
             $dailyCounts[] = (int) ($groupedByDate[$dateString] ?? 0);
+            $cursor->addDay();
         }
 
         $this->dailyDates = $dailyDates;
@@ -130,13 +189,41 @@ class ReportDashboard extends Component
 
     public function updatedSelectedMonth(): void
     {
+        $this->startDate = null;
+        $this->endDate = null;
+        $this->resetPage();
+        $this->loadReportData();
+    }
+
+    public function updatedStartDate(): void
+    {
+        $this->resetPage();
+        $this->loadReportData();
+    }
+
+    public function updatedEndDate(): void
+    {
+        $this->resetPage();
+        $this->loadReportData();
+    }
+
+    public function resetDateRange(): void
+    {
+        $this->startDate = null;
+        $this->endDate = null;
+        $this->resetPage();
+        $this->loadReportData();
+    }
+
+    public function updatedSelectedDepartment(): void
+    {
         $this->resetPage();
         $this->loadReportData();
     }
 
     public function exportExcel(): StreamedResponse
     {
-        return self::streamCsv($this->selectedMonth);
+        return self::streamCsv($this->selectedMonth, $this->selectedDepartment, $this->startDate, $this->endDate);
     }
 
     /**
@@ -145,22 +232,37 @@ class ReportDashboard extends Component
     public static function handleExportExcel(Request $request): StreamedResponse
     {
         $selectedMonth = self::normalizeMonth($request->input('month'));
+        $selectedDepartment = (string) $request->input('department', 'ALL');
+        $startDate = self::normalizeDate($request->input('start_date'));
+        $endDate = self::normalizeDate($request->input('end_date'));
 
-        return self::streamCsv($selectedMonth);
+        return self::streamCsv($selectedMonth, $selectedDepartment, $startDate, $endDate);
     }
 
-    public static function streamCsv(string $selectedMonth): StreamedResponse
-    {
-        $selectedMonth = self::normalizeMonth($selectedMonth);
-        $startOfMonth = Carbon::parse($selectedMonth.'-01')->startOfMonth();
-        $endOfMonth = Carbon::parse($selectedMonth.'-01')->endOfMonth();
+    public static function streamCsv(
+        string $selectedMonth,
+        string $selectedDepartment = 'ALL',
+        ?string $startDate = null,
+        ?string $endDate = null
+    ): StreamedResponse {
+        [$rangeStart, $rangeEnd, $periodLabel, $isCustomRange] = self::resolveDateRange(
+            $selectedMonth,
+            $startDate,
+            $endDate
+        );
 
         $visitors = Visitor::with('employee')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->when($selectedDepartment !== 'ALL' && $selectedDepartment !== '', function ($query) use ($selectedDepartment) {
+                $query->whereHas('employee', fn ($q) => $q->where('department', $selectedDepartment));
+            })
             ->oldest()
             ->get();
 
-        $fileName = 'Laporan-Tamu-LobbyFlow-'.$selectedMonth.'.csv';
+        $fileSuffix = $isCustomRange
+            ? $rangeStart->format('Y-m-d').'_sd_'.$rangeEnd->format('Y-m-d')
+            : self::normalizeMonth($selectedMonth);
+        $fileName = 'Laporan-Tamu-LobbyFlow-'.$fileSuffix.'.csv';
 
         return response()->streamDownload(function () use ($visitors) {
             $handle = fopen('php://output', 'w');
@@ -192,7 +294,11 @@ class ReportDashboard extends Component
                     $v->waktu_checkin ?: $v->check_in_at ?: $v->created_at,
                     $v->waktu_checkout ?: $v->check_out_at ?: '-',
                     $v->durasi ?: '-',
-                    $v->status === 'INSIDE' ? 'Di Dalam Gedung' : 'Selesai / Check-Out',
+                    match ($v->status) {
+                        'INSIDE' => 'Di Dalam Gedung',
+                        'SCHEDULED' => 'Terjadwal (Pra-Registrasi)',
+                        default => 'Selesai / Check-Out',
+                    },
                 ]);
             }
 
@@ -209,11 +315,16 @@ class ReportDashboard extends Component
     public static function handleExportPdf(Request $request, GeminiService $geminiService)
     {
         $selectedMonth = self::normalizeMonth($request->input('month'));
-        $startOfMonth = Carbon::parse($selectedMonth.'-01')->startOfMonth();
-        $endOfMonth = Carbon::parse($selectedMonth.'-01')->endOfMonth();
+        $selectedDepartment = (string) $request->input('department', 'ALL');
+        $startDate = self::normalizeDate($request->input('start_date'));
+        $endDate = self::normalizeDate($request->input('end_date'));
+        [$rangeStart, $rangeEnd, $periodLabel] = self::resolveDateRange($selectedMonth, $startDate, $endDate);
 
         $visitors = Visitor::with('employee')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->when($selectedDepartment !== 'ALL' && $selectedDepartment !== '', function ($query) use ($selectedDepartment) {
+                $query->whereHas('employee', fn ($q) => $q->where('department', $selectedDepartment));
+            })
             ->oldest()
             ->get();
 
@@ -225,9 +336,9 @@ class ReportDashboard extends Component
             'top_host' => $visitors->groupBy(fn ($v) => $v->employee?->name ?? $v->host_tujuan ?? '-')->sortByDesc(fn ($i) => $i->count())->keys()->first() ?? '-',
         ];
 
-        $aiSummary = $geminiService->generateExecutiveSummary($stats, $selectedMonth);
+        $aiSummary = $geminiService->generateExecutiveSummary($stats, $periodLabel);
 
-        return view('reports.print_pdf', compact('visitors', 'selectedMonth', 'stats', 'aiSummary'));
+        return view('reports.print_pdf', compact('visitors', 'selectedMonth', 'periodLabel', 'stats', 'aiSummary'));
     }
 
     public function logout()
@@ -242,16 +353,31 @@ class ReportDashboard extends Component
     public function render()
     {
         $this->selectedMonth = self::normalizeMonth($this->selectedMonth);
-        $startOfMonth = Carbon::parse($this->selectedMonth.'-01')->startOfMonth();
-        $endOfMonth = Carbon::parse($this->selectedMonth.'-01')->endOfMonth();
+        [$rangeStart, $rangeEnd, $periodLabel, $isCustomRange] = self::resolveDateRange(
+            $this->selectedMonth,
+            $this->startDate,
+            $this->endDate
+        );
 
         $visitors = Visitor::with('employee')
-            ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->when($this->selectedDepartment !== 'ALL', function ($query) {
+                $query->whereHas('employee', fn ($q) => $q->where('department', $this->selectedDepartment));
+            })
             ->latest()
             ->paginate(10);
 
+        $departments = Employee::query()
+            ->whereNotNull('department')
+            ->distinct()
+            ->orderBy('department')
+            ->pluck('department');
+
         return view('livewire.report-dashboard', [
             'visitors' => $visitors,
+            'departments' => $departments,
+            'periodLabel' => $isCustomRange ? $periodLabel : Carbon::parse($this->selectedMonth.'-01')->format('F Y'),
+            'isCustomRange' => $isCustomRange,
         ]);
     }
 }

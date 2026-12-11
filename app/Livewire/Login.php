@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -52,7 +53,17 @@ class Login extends Component
     {
         $this->validate();
 
+        $throttleKey = Str::transliterate(Str::lower($this->email).'|'.request()->ip());
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            $this->addError('email', "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.");
+
+            return;
+        }
+
         if (Auth::attempt(['email' => $this->email, 'password' => $this->password], $this->remember)) {
+            RateLimiter::clear($throttleKey);
             session()->regenerate();
 
             $user = Auth::user();
@@ -63,6 +74,7 @@ class Login extends Component
             return $this->redirectIntended(route('visitors.index'));
         }
 
+        RateLimiter::hit($throttleKey, 60);
         $this->addError('email', 'Email atau password yang Anda masukkan salah.');
     }
 
@@ -81,6 +93,12 @@ class Login extends Component
 
     public function loginWithGmail()
     {
+        if (! app()->environment('local', 'testing')) {
+            $this->addError('gmailAddress', 'Login cepat Gmail hanya tersedia di mode pengembangan. Gunakan Google OAuth atau email & password.');
+
+            return;
+        }
+
         $this->validate([
             'gmailAddress' => ['required', 'email', 'ends_with:@gmail.com'],
             'gmailName' => ['nullable', 'string', 'max:100'],
@@ -91,18 +109,24 @@ class Login extends Component
         ]);
 
         $normalizedEmail = strtolower(trim($this->gmailAddress));
+        $existingUser = User::where('email', $normalizedEmail)->first();
+
+        if ($existingUser && $existingUser->isAdmin()) {
+            $this->addError('gmailAddress', 'Akun Administrator wajib masuk menggunakan email & password atau Google OAuth resmi.');
+
+            return;
+        }
+
         $displayName = trim($this->gmailName) !== ''
             ? trim($this->gmailName)
             : Str::headline(Str::before($normalizedEmail, '@'));
 
-        $user = User::firstOrCreate(
-            ['email' => $normalizedEmail],
-            [
-                'name' => $displayName,
-                'password' => bcrypt(Str::random(32)),
-                'role' => 'receptionist',
-            ]
-        );
+        $user = $existingUser ?? User::create([
+            'email' => $normalizedEmail,
+            'name' => $displayName,
+            'password' => bcrypt(Str::random(32)),
+            'role' => 'receptionist',
+        ]);
 
         Auth::login($user, true);
         session()->regenerate();
@@ -178,9 +202,9 @@ class Login extends Component
         $userInfo = Http::withToken($tokenResponse->json('access_token'))
             ->get('https://www.googleapis.com/oauth2/v3/userinfo');
 
-        if (! $userInfo->successful() || ! $userInfo->json('email')) {
+        if (! $userInfo->successful() || ! $userInfo->json('email') || $userInfo->json('email_verified') === false) {
             return redirect()->route('login')
-                ->with('error', 'Gagal mengambil profil akun Google Anda.');
+                ->with('error', 'Gagal mengambil atau memverifikasi profil akun Google Anda.');
         }
 
         $email = strtolower((string) $userInfo->json('email'));

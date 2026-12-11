@@ -14,6 +14,7 @@ class Employee extends Model
         'name',
         'department',
         'email',
+        'phone',
     ];
 
     public function visitors(): HasMany

@@ -164,8 +164,8 @@
                     </div>
 
                     <div class="flex items-center justify-between text-xs text-slate-600 pt-0.5">
-                        <label class="flex items-center gap-2 cursor-pointer select-none">
-                            <input type="checkbox" wire:model="remember" name="remember" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <label for="remember" class="flex items-center gap-2 cursor-pointer select-none">
+                            <input id="remember" type="checkbox" wire:model="remember" name="remember" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                             <span>Ingat saya di perangkat ini</span>
                         </label>
                         <span class="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
@@ -212,7 +212,7 @@
                         </svg>
                         <span>Masuk dengan Google (Gmail)</span>
                     </a>
-                @else
+                @elseif(app()->environment('local', 'testing'))
                     <button type="button" wire:click="openGmailModal" class="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-bold text-sm shadow-sm hover:shadow transition-all">
                         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#EA4335" d="M12 5.04c1.94 0 3.68.67 5.05 1.98l3.77-3.77C18.54 1.19 15.53 0 12 0 7.31 0 3.25 2.69 1.28 6.61l4.39 3.41C6.71 6.91 9.14 5.04 12 5.04z"/>
